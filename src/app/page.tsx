@@ -56,9 +56,6 @@ export default function Home() {
             <Button asChild size="lg">
               <Link href="/login">{t('home.get_started')}</Link>
             </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href="/404-demo">See 404 Page</Link>
-            </Button>
           </div>
         </section>
 

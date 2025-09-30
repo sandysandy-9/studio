@@ -155,7 +155,7 @@ export default function EditAppointmentPage() {
               </div>
             </form>
           </CardContent>
-        </AdCard>
+        </Card>
       </div>
     </MainLayout>
   );
