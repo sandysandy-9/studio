@@ -21,6 +21,8 @@ import {
 import MainLayout from '@/components/main-layout';
 import { CalendarPlus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { doctors } from '@/lib/data/doctors';
+import { patients } from '@/lib/data/patients';
 
 export default function AddAppointmentPage() {
   const router = useRouter();
@@ -60,9 +62,9 @@ export default function AddAppointmentPage() {
                       <SelectValue placeholder="Select a patient" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="p001">Patient #P001</SelectItem>
-                      <SelectItem value="p002">Patient #P002</SelectItem>
-                      <SelectItem value="p003">Patient #P003</SelectItem>
+                      {patients.map(patient => (
+                        <SelectItem key={patient.id} value={patient.id}>{patient.name}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -73,8 +75,9 @@ export default function AddAppointmentPage() {
                       <SelectValue placeholder="Select a doctor" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="d001">Dr. Smith</SelectItem>
-                      <SelectItem value="d002">Dr. Jones</SelectItem>
+                      {doctors.map(doctor => (
+                        <SelectItem key={doctor.id} value={doctor.id}>{doctor.fullName}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>

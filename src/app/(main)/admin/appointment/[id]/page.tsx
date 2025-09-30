@@ -11,17 +11,22 @@ import { Button } from '@/components/ui/button';
 import { ArrowLeft, Calendar, Clock, Stethoscope, User, Video } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
+import { doctors } from '@/lib/data/doctors';
+import { patients } from '@/lib/data/patients';
 
 export default function AppointmentDetailsPage() {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
 
+  const patient = patients.find(p => p.id === id);
+  const doctor = doctors[0]; // Example: Just taking the first doctor for demo
+
   // In a real app, you'd fetch this data based on the ID
   const appointment = {
     id: id,
-    patientName: `Patient #${id}`,
-    doctorName: 'Dr. Smith',
+    patientName: patient ? patient.name : `Patient #${id}`,
+    doctorName: doctor.fullName,
     date: '2024-07-30',
     time: '10:00 AM',
     type: 'Video Call',

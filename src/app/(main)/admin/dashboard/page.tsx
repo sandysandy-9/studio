@@ -57,6 +57,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import MainLayout from '@/components/main-layout';
+import { doctors } from '@/lib/data/doctors';
+import { patients } from '@/lib/data/patients';
 
 export default function AdminDashboardPage() {
   const stats = [
@@ -68,13 +70,13 @@ export default function AdminDashboardPage() {
     },
     {
       title: 'Active Patients',
-      value: '3',
+      value: patients.length.toString(),
       change: '+180.1% from last month',
       icon: <Users className="h-5 w-5 text-muted-foreground" />,
     },
     {
       title: 'Active Doctors',
-      value: '2',
+      value: doctors.length.toString(),
       change: '+19% from last month',
       icon: <Stethoscope className="h-5 w-5 text-muted-foreground" />,
     },
@@ -104,26 +106,20 @@ export default function AdminDashboardPage() {
 
   const recentAppointments = [
     {
-      id: 'P001',
-      name: 'Patient #P001',
-      email: 'patient1@example.com',
-      doctor: 'Dr. Smith',
+      patient: patients[0],
+      doctor: doctors[0],
       type: 'Video Call',
       status: 'Completed',
     },
     {
-      id: 'P002',
-      name: 'Patient #P002',
-      email: 'patient2@example.com',
-      doctor: 'Dr. Jones',
+      patient: patients[1],
+      doctor: doctors[1],
       type: 'In Person',
       status: 'Scheduled',
     },
     {
-      id: 'P003',
-      name: 'Patient #P003',
-      email: 'patient3@example.com',
-      doctor: 'Dr. Brown',
+      patient: patients[2],
+      doctor: doctors[2],
       type: 'Video Call',
       status: 'Scheduled',
     },
@@ -303,15 +299,15 @@ export default function AdminDashboardPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {recentAppointments.map((appt) => (
-                      <TableRow key={appt.id}>
+                    {recentAppointments.map((appt, i) => (
+                      <TableRow key={i}>
                         <TableCell>
-                          <div className="font-medium">{appt.name}</div>
+                          <div className="font-medium">{appt.patient.name}</div>
                           <div className="text-sm text-muted-foreground">
-                            {appt.email}
+                            {appt.patient.email}
                           </div>
                         </TableCell>
-                        <TableCell>{appt.doctor}</TableCell>
+                        <TableCell>{appt.doctor.fullName}</TableCell>
                         <TableCell>{appt.type}</TableCell>
                         <TableCell>
                           <Badge
@@ -331,7 +327,7 @@ export default function AdminDashboardPage() {
                         </TableCell>
                         <TableCell className="text-right">
                           <Button variant="ghost" size="sm" asChild>
-                            <Link href={`/admin/appointment/${appt.id}`}>Details</Link>
+                            <Link href={`/admin/appointment/${appt.patient.id}`}>Details</Link>
                           </Button>
                         </TableCell>
                       </TableRow>
