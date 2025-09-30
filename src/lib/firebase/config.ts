@@ -1,8 +1,19 @@
 'use client';
 
-// IMPORTANT: Replace the placeholder values with your actual
-// Firebase project configuration from the Firebase console.
-// https://firebase.google.com/docs/web/setup#available-libraries
+// =================================================================================
+// IMPORTANT: FIREBASE CONFIGURATION
+// =================================================================================
+// This file contains placeholder values. To connect your app to Firebase,
+// you must replace these placeholders with your actual Firebase project configuration.
+//
+// You can get your configuration from the Firebase console:
+// 1. Go to your project's settings.
+// 2. In the "Your apps" card, select the app for which you need a config object.
+// 3. Select "Config" for the Firebase SDK snippet.
+// 4. Copy the config object and paste it below.
+//
+// Learn more here: https://firebase.google.com/docs/web/setup#available-libraries
+// =================================================================================
 
 const firebaseConfig = {
   apiKey: 'REPLACE_WITH_YOUR_API_KEY',
@@ -13,4 +24,5 @@ const firebaseConfig = {
   appId: 'REPLACE_WITH_YOUR_APP_ID',
 };
 
+// Do not edit the export statement below.
 export { firebaseConfig };
