@@ -10,10 +10,10 @@
 
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "AIzaSyDlxfisJs2H9iGOnLYsGeds4NH-IuHxCaY",
+  apiKey: "AIzaSyCIclwkhhFtCyh-tT5Z2KvVN2ICIidR5GU",
   authDomain: "arogyasync-7d068.firebaseapp.com",
   projectId: "arogyasync-7d068",
-  storageBucket: "arogyasync-7d068.appspot.com",
+  storageBucket: "arogyasync-7d068.firebasestorage.app",
   messagingSenderId: "276327540365",
   appId: "1:276327540365:web:e195bffd45bdb778e3e4c4",
   measurementId: "G-ET2C0BWR0C"
