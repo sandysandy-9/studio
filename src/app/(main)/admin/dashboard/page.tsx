@@ -6,6 +6,7 @@ import {
   BarChart3,
   CalendarCheck,
   CalendarClock,
+  ChevronDown,
   DollarSign,
   Filter,
   LayoutDashboard,
@@ -39,6 +40,14 @@ import {
   ChartContainer,
   ChartTooltipContent,
 } from '@/components/ui/chart';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   Table,
   TableBody,
@@ -138,9 +147,32 @@ export default function AdminDashboardPage() {
                 <Button variant="outline">
                   <Filter className="mr-2 h-4 w-4" /> Filter
                 </Button>
-                <Button>
-                  <Plus className="mr-2 h-4 w-4" /> Create
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button>
+                      <Plus className="mr-2 h-4 w-4" /> Create{' '}
+                      <ChevronDown className="ml-2 h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>Create New</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                      <Link href="/admin/add-doctor">
+                        <Stethoscope className="mr-2 h-4 w-4" />
+                        <span>Doctor</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled>
+                      <Users className="mr-2 h-4 w-4" />
+                      <span>Patient</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled>
+                      <CalendarClock className="mr-2 h-4 w-4" />
+                      <span>Appointment</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
 
@@ -172,7 +204,10 @@ export default function AdminDashboardPage() {
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="pl-2">
-                  <ChartContainer config={chartConfig} className="h-[300px] w-full">
+                  <ChartContainer
+                    config={chartConfig}
+                    className="h-[300px] w-full"
+                  >
                     <BarChart accessibilityLayer data={chartData}>
                       <CartesianGrid vertical={false} />
                       <XAxis
@@ -307,5 +342,3 @@ export default function AdminDashboardPage() {
     </MainLayout>
   );
 }
-
-    
