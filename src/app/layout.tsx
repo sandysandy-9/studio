@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { PT_Sans } from 'next/font/google';
+import { PT_Sans, Arvo } from 'next/font/google';
 import { cn } from '@/lib/utils';
 import { Toaster } from '@/components/ui/toaster';
 import { LanguageProvider } from '@/context/language-context';
@@ -9,6 +9,12 @@ const ptSans = PT_Sans({
   subsets: ['latin'],
   weight: ['400', '700'],
   variable: '--font-pt-sans',
+});
+
+const arvo = Arvo({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-arvo',
 });
 
 export const metadata: Metadata = {
@@ -23,7 +29,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={cn('font-body antialiased', ptSans.variable)}>
+      <body
+        className={cn(
+          'font-body antialiased',
+          ptSans.variable,
+          arvo.variable
+        )}
+      >
         <LanguageProvider>
           {children}
           <Toaster />
