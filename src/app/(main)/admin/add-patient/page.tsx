@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,21 +15,68 @@ import MainLayout from '@/components/main-layout';
 import { Loader2, UserPlus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
+import { auth, db } from '@/lib/firebase/firebase';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
 
 export default function AddPatientPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { user, loading } = useAuth('/admin/login');
+  const [isLoading, setIsLoading] = useState(false);
+  const [formState, setFormState] = useState({
+    fullName: '',
+    email: '',
+    phone: '',
+    dob: '',
+    password: '',
+  });
 
-  const handleAddPatient = (e: React.FormEvent) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormState({ ...formState, [e.target.id]: e.target.value });
+  };
+
+  const handleAddPatient = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Here you would typically handle the form submission,
-    // e.g., send the data to your backend API to create a new patient.
-    toast({
-      title: 'Patient Added',
-      description: 'The new patient has been successfully added to the system.',
-    });
-    router.push('/admin/dashboard');
+    if (formState.password.length < 6) {
+      toast({
+        variant: 'destructive',
+        title: 'Weak Password',
+        description: 'Password should be at least 6 characters.',
+      });
+      return;
+    }
+    setIsLoading(true);
+    try {
+      // Create user in Firebase Auth
+      const userCredential = await createUserWithEmailAndPassword(auth, formState.email, formState.password);
+      const newPatient = userCredential.user;
+
+      // Save patient details in Firestore
+      // Using UID from Auth as the document ID for consistency
+      await setDoc(doc(db, 'patients', newPatient.uid), {
+        uid: newPatient.uid,
+        name: formState.fullName,
+        email: formState.email,
+        phone: formState.phone,
+        dob: formState.dob,
+      });
+
+      toast({
+        title: 'Patient Added',
+        description: 'The new patient has been successfully added to the system.',
+      });
+      router.push('/admin/dashboard');
+    } catch (error: any) {
+      console.error('Error adding patient:', error);
+      toast({
+        variant: 'destructive',
+        title: 'Error Adding Patient',
+        description: error.message || 'An unknown error occurred.',
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
   
   if (loading || !user) {
@@ -61,7 +109,7 @@ export default function AddPatientPage() {
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="fullName">Full Name</Label>
-                  <Input id="fullName" placeholder="John Doe" required />
+                  <Input id="fullName" placeholder="John Doe" value={formState.fullName} onChange={handleChange} required />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="email">Email Address</Label>
@@ -69,6 +117,8 @@ export default function AddPatientPage() {
                     id="email"
                     type="email"
                     placeholder="patient@arogya.sync"
+                    value={formState.email}
+                    onChange={handleChange}
                     required
                   />
                 </div>
@@ -80,17 +130,19 @@ export default function AddPatientPage() {
                     id="phone"
                     type="tel"
                     placeholder="+1 (555) 555-5555"
+                    value={formState.phone}
+                    onChange={handleChange}
                     required
                   />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="dob">Date of Birth</Label>
-                  <Input id="dob" type="date" required />
+                  <Input id="dob" type="date" value={formState.dob} onChange={handleChange} required />
                 </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="password">Temporary Password</Label>
-                <Input id="password" type="password" required />
+                <Input id="password" type="password" value={formState.password} onChange={handleChange} required />
               </div>
 
               <div className="flex justify-end gap-4">
@@ -98,10 +150,14 @@ export default function AddPatientPage() {
                   variant="outline"
                   type="button"
                   onClick={() => router.back()}
+                  disabled={isLoading}
                 >
                   Cancel
                 </Button>
-                <Button type="submit">Add Patient</Button>
+                <Button type="submit" disabled={isLoading}>
+                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Add Patient
+                </Button>
               </div>
             </form>
           </CardContent>
