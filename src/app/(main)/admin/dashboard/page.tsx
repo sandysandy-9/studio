@@ -163,13 +163,17 @@ export default function AdminDashboardPage() {
                         <span>Doctor</span>
                       </Link>
                     </DropdownMenuItem>
-                    <DropdownMenuItem disabled>
-                      <Users className="mr-2 h-4 w-4" />
-                      <span>Patient</span>
+                    <DropdownMenuItem asChild>
+                      <Link href="/admin/add-patient">
+                        <Users className="mr-2 h-4 w-4" />
+                        <span>Patient</span>
+                      </Link>
                     </DropdownMenuItem>
-                    <DropdownMenuItem disabled>
-                      <CalendarClock className="mr-2 h-4 w-4" />
-                      <span>Appointment</span>
+                    <DropdownMenuItem asChild>
+                      <Link href="/admin/add-appointment">
+                        <CalendarClock className="mr-2 h-4 w-4" />
+                        <span>Appointment</span>
+                      </Link>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -327,7 +331,7 @@ export default function AdminDashboardPage() {
                         </TableCell>
                         <TableCell className="text-right">
                           <Button variant="ghost" size="sm" asChild>
-                            <Link href="#">Details</Link>
+                            <Link href={`/admin/appointment/${appt.id}`}>Details</Link>
                           </Button>
                         </TableCell>
                       </TableRow>
