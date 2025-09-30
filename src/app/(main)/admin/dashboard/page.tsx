@@ -15,6 +15,7 @@ import {
   Stethoscope,
   Upload,
   Users,
+  Loader2,
 } from 'lucide-react';
 import {
   Bar,
@@ -61,6 +62,7 @@ import {
 import MainLayout from '@/components/main-layout';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/use-auth';
 
 const initialDoctors = [
     { id: '1', fullName: 'Dr. Emily White', email: 'emily.white@example.com' },
@@ -83,7 +85,8 @@ interface Doctor {
 export default function AdminDashboardPage() {
   const [doctors, setDoctors] = useState<Doctor[]>(initialDoctors);
   const { toast } = useToast();
-  
+  const { user, loading } = useAuth('/admin/login');
+
   const stats = [
     {
       title: 'Total Revenue',
@@ -201,6 +204,14 @@ export default function AdminDashboardPage() {
       reader.readAsText(file);
     }
   };
+
+  if (loading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-16 w-16 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <MainLayout>
@@ -443,5 +454,3 @@ export default function AdminDashboardPage() {
     </MainLayout>
   );
 }
-
-    

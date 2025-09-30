@@ -4,9 +4,21 @@ import SymptomLogger from '@/components/dashboard/symptom-logger';
 import MedicineReminders from '@/components/dashboard/medicine-reminders';
 import TeleConsultationCard from '@/components/dashboard/tele-consultation-card';
 import { useTranslation } from '@/hooks/use-translation';
+import { useAuth } from '@/hooks/use-auth';
+import { Loader2 } from 'lucide-react';
 
 export default function DashboardPage() {
   const { t } = useTranslation();
+  const { user, loading } = useAuth('/login');
+
+  if (loading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-16 w-16 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <MainLayout>
       <div className="space-y-4">

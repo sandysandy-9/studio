@@ -3,13 +3,14 @@ import Link from 'next/link';
 import MainLayout from '@/components/main-layout';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FilePlus2, Upload } from 'lucide-react';
+import { FilePlus2, Upload, Loader2 } from 'lucide-react';
 import { useTranslation } from '@/hooks/use-translation';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/hooks/use-auth';
 
 interface Patient {
   id: string;
@@ -27,6 +28,8 @@ export default function DoctorDashboardPage() {
   const { t } = useTranslation();
   const { toast } = useToast();
   const [patients, setPatients] = useState<Patient[]>(initialPatients);
+  const { user, loading } = useAuth('/doctor/login');
+
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -79,6 +82,14 @@ export default function DoctorDashboardPage() {
       reader.readAsText(file);
     }
   };
+
+  if (loading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <Loader2 className="h-16 w-16 animate-spin text-primary" />
+      </div>
+    );
+  }
   
   return (
     <MainLayout>
@@ -159,5 +170,3 @@ export default function DoctorDashboardPage() {
     </MainLayout>
   );
 }
-
-    
