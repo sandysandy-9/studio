@@ -52,9 +52,14 @@ export default function Home() {
           <p className="max-w-2xl mx-auto text-lg md:text-xl text-muted-foreground mb-8">
             {t('home.subtitle')}
           </p>
-          <Button asChild size="lg">
-            <Link href="/login">{t('home.get_started')}</Link>
-          </Button>
+          <div className="flex justify-center items-center gap-4">
+            <Button asChild size="lg">
+              <Link href="/login">{t('home.get_started')}</Link>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link href="/404-demo">See 404 Page</Link>
+            </Button>
+          </div>
         </section>
 
         <section className="container mx-auto px-4 sm:px-6 lg:px-8 pb-20 md:pb-32">
