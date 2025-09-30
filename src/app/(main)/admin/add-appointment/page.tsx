@@ -23,7 +23,7 @@ import { CalendarPlus, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 import { useState, useEffect } from 'react';
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot, addDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/firebase';
 import type { Doctor } from '@/lib/data/doctors';
 import type { Patient } from '@/lib/data/patients';
@@ -36,6 +36,15 @@ export default function AddAppointmentPage() {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formState, setFormState] = useState({
+    patientId: '',
+    doctorId: '',
+    date: '',
+    time: '',
+    type: 'video',
+    notes: '',
+  });
 
   useEffect(() => {
     if (!user) return;
@@ -58,13 +67,46 @@ export default function AddAppointmentPage() {
     };
   }, [user]);
 
-  const handleAddAppointment = (e: React.FormEvent) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    setFormState({ ...formState, [e.target.id]: e.target.value });
+  };
+
+  const handleSelectChange = (name: string, value: string) => {
+    setFormState({ ...formState, [name]: value });
+  };
+
+  const handleAddAppointment = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast({
-      title: 'Appointment Created',
-      description: 'The new appointment has been successfully scheduled.',
-    });
-    router.push('/admin/dashboard');
+    if (!formState.patientId || !formState.doctorId || !formState.date || !formState.time) {
+        toast({
+            variant: 'destructive',
+            title: 'Missing Information',
+            description: 'Please fill out all required fields.',
+        });
+        return;
+    }
+    setIsSubmitting(true);
+    try {
+        await addDoc(collection(db, 'appointments'), {
+            ...formState,
+            status: 'Scheduled',
+            createdAt: new Date(),
+        });
+        toast({
+          title: 'Appointment Created',
+          description: 'The new appointment has been successfully scheduled.',
+        });
+        router.push('/admin/dashboard');
+    } catch (error: any) {
+        console.error('Error adding appointment:', error);
+        toast({
+            variant: 'destructive',
+            title: 'Error Creating Appointment',
+            description: error.message || 'An unknown error occurred.',
+        });
+    } finally {
+        setIsSubmitting(false);
+    }
   };
   
   if (loading || !user || isLoadingData) {
@@ -97,7 +139,7 @@ export default function AddAppointmentPage() {
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="patient">Patient</Label>
-                  <Select>
+                  <Select name="patientId" value={formState.patientId} onValueChange={(value) => handleSelectChange('patientId', value)} required>
                     <SelectTrigger id="patient">
                       <SelectValue placeholder="Select a patient" />
                     </SelectTrigger>
@@ -110,7 +152,7 @@ export default function AddAppointmentPage() {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="doctor">Doctor</Label>
-                   <Select>
+                   <Select name="doctorId" value={formState.doctorId} onValueChange={(value) => handleSelectChange('doctorId', value)} required>
                     <SelectTrigger id="doctor">
                       <SelectValue placeholder="Select a doctor" />
                     </SelectTrigger>
@@ -125,16 +167,16 @@ export default function AddAppointmentPage() {
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="date">Appointment Date</Label>
-                  <Input id="date" type="date" required />
+                  <Input id="date" type="date" value={formState.date} onChange={handleChange} required disabled={isSubmitting} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="time">Appointment Time</Label>
-                  <Input id="time" type="time" required />
+                  <Input id="time" type="time" value={formState.time} onChange={handleChange} required disabled={isSubmitting} />
                 </div>
               </div>
                <div className="space-y-2">
                 <Label htmlFor="type">Appointment Type</Label>
-                <Select>
+                <Select name="type" value={formState.type} onValueChange={(value) => handleSelectChange('type', value)}>
                   <SelectTrigger id="type">
                     <SelectValue placeholder="Select type" />
                   </SelectTrigger>
@@ -146,7 +188,7 @@ export default function AddAppointmentPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="notes">Notes (optional)</Label>
-                <Textarea id="notes" placeholder="Any relevant notes for the appointment..." />
+                <Textarea id="notes" placeholder="Any relevant notes for the appointment..." value={formState.notes} onChange={handleChange} disabled={isSubmitting} />
               </div>
 
               <div className="flex justify-end gap-4">
@@ -154,10 +196,14 @@ export default function AddAppointmentPage() {
                   variant="outline"
                   type="button"
                   onClick={() => router.back()}
+                  disabled={isSubmitting}
                 >
                   Cancel
                 </Button>
-                <Button type="submit">Schedule Appointment</Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  Schedule Appointment
+                </Button>
               </div>
             </form>
           </CardContent>
