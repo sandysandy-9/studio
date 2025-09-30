@@ -27,7 +27,7 @@ import {
   YAxis,
 } from 'recharts';
 import { useState, useEffect } from 'react';
-import { collection, onSnapshot, doc, setDoc } from 'firebase/firestore';
+import { collection, onSnapshot, doc, setDoc, query, orderBy, limit } from 'firebase/firestore';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -64,13 +64,22 @@ import MainLayout from '@/components/main-layout';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
-import { Doctor } from '@/lib/data/doctors';
+import type { Doctor } from '@/lib/data/doctors';
 import { db } from '@/lib/firebase/firebase';
-import { patients } from '@/lib/data/patients';
+import type { Patient } from '@/lib/data/patients';
 
+// Define a type for our enriched appointment
+type Appointment = {
+  id: string;
+  patient: Patient;
+  doctor: Doctor;
+  [key: string]: any;
+};
 
 export default function AdminDashboardPage() {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [isDataLoading, setIsDataLoading] = useState(true);
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth('/admin/login');
@@ -78,23 +87,62 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     if (!user) return;
   
-    const doctorsCollectionRef = collection(db, 'doctors');
-    const unsubscribe = onSnapshot(doctorsCollectionRef, (snapshot) => {
+    const doctorsUnsubscribe = onSnapshot(collection(db, 'doctors'), (snapshot) => {
       const doctorsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Doctor));
       setDoctors(doctorsData);
-      setIsDataLoading(false);
-    }, (error) => {
-      console.error("Error fetching doctors:", error);
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Could not fetch doctors data."
-      });
-      setIsDataLoading(false);
     });
-  
-    return () => unsubscribe();
-  }, [user, toast]);
+
+    const patientsUnsubscribe = onSnapshot(collection(db, 'patients'), (snapshot) => {
+      const patientsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Patient));
+      setPatients(patientsData);
+    });
+
+    const appointmentsQuery = query(collection(db, 'appointments'), orderBy('createdAt', 'desc'), limit(5));
+    const appointmentsUnsubscribe = onSnapshot(appointmentsQuery, (snapshot) => {
+        // We need both doctors and patients loaded before we can process appointments
+        if (doctors.length > 0 && patients.length > 0) {
+            const appointmentsData = snapshot.docs.map(doc => {
+                const data = doc.data();
+                const patient = patients.find(p => p.id === data.patientId) || { id: 'unknown', name: 'Unknown Patient', uid: '', email: ''};
+                const doctor = doctors.find(d => d.id === data.doctorId) || { id: 'unknown', fullName: 'Unknown Doctor', uid: '', email: '', specialization: '', license: '', phone: ''};
+                return { 
+                    id: doc.id,
+                    ...data,
+                    patient,
+                    doctor
+                } as Appointment;
+            });
+            setAppointments(appointmentsData);
+            setIsDataLoading(false);
+        }
+    }, (error) => {
+        console.error("Error fetching appointments:", error);
+        toast({ variant: "destructive", title: "Error", description: "Could not fetch appointments." });
+        setIsDataLoading(false);
+    });
+
+    // Need to re-fetch appointments if doctors/patients lists change
+    if (isDataLoading && doctors.length > 0 && patients.length > 0) {
+        // This is a bit of a hack to re-trigger the appointment fetch once doctors/patients are loaded
+        // A more robust solution might involve a different state management strategy
+        onSnapshot(appointmentsQuery, (snapshot) => {
+             const appointmentsData = snapshot.docs.map(doc => {
+                const data = doc.data();
+                const patient = patients.find(p => p.id === data.patientId) || { id: 'unknown', name: 'Unknown Patient', uid: '', email: '' };
+                const doctor = doctors.find(d => d.id === data.doctorId) || { id: 'unknown', fullName: 'Unknown Doctor', uid: '', email: '', specialization: '', license: '', phone: '' };
+                return { id: doc.id, ...data, patient, doctor } as Appointment;
+            });
+            setAppointments(appointmentsData);
+            setIsDataLoading(false);
+        });
+    }
+
+    return () => {
+        doctorsUnsubscribe();
+        patientsUnsubscribe();
+        appointmentsUnsubscribe();
+    };
+  }, [user, toast, doctors, patients, isDataLoading]);
 
 
   const stats = [
@@ -106,14 +154,14 @@ export default function AdminDashboardPage() {
     },
     {
       title: 'Active Patients',
-      value: '250',
-      change: '+180.1% from last month',
+      value: patients.length.toString(),
+      change: '+1 from last month',
       icon: <Users className="h-5 w-5 text-muted-foreground" />,
     },
     {
       title: 'Active Doctors',
       value: doctors.length.toString(),
-      change: '+19% from last month',
+      change: '+2 from last month',
       icon: <Stethoscope className="h-5 w-5 text-muted-foreground" />,
     },
     {
@@ -139,27 +187,6 @@ export default function AdminDashboardPage() {
       color: 'hsl(var(--primary))',
     },
   };
-
-  const recentAppointments = [
-    {
-      patient: patients[0],
-      doctor: doctors[0] || { fullName: 'N/A' },
-      type: 'Video Call',
-      status: 'Completed',
-    },
-    {
-      patient: patients[1],
-      doctor: doctors[1] || { fullName: 'N/A' },
-      type: 'In Person',
-      status: 'Scheduled',
-    },
-    {
-      patient: patients[2],
-      doctor: doctors[2] || { fullName: 'N/A' },
-      type: 'Video Call',
-      status: 'Scheduled',
-    },
-  ];
   
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -432,8 +459,8 @@ export default function AdminDashboardPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {recentAppointments.map((appt, i) => (
-                      <TableRow key={i}>
+                    {appointments.map((appt) => (
+                      <TableRow key={appt.id}>
                         <TableCell>
                           <div className="font-medium">{appt.patient.name}</div>
                           <div className="text-sm text-muted-foreground">
@@ -452,7 +479,9 @@ export default function AdminDashboardPage() {
                             className={
                               appt.status === 'Completed'
                                 ? 'bg-green-100 text-green-800'
-                                : 'bg-blue-100 text-blue-800'
+                                : appt.status === 'Scheduled' 
+                                ? 'bg-blue-100 text-blue-800'
+                                : 'bg-gray-100 text-gray-800'
                             }
                           >
                             {appt.status}
@@ -460,7 +489,7 @@ export default function AdminDashboardPage() {
                         </TableCell>
                         <TableCell className="text-right">
                           <Button variant="ghost" size="sm" asChild>
-                            <Link href={`/admin/appointment/${appt.patient.id}`}>Details</Link>
+                            <Link href={`/admin/appointment/${appt.id}`}>Details</Link>
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -476,5 +505,3 @@ export default function AdminDashboardPage() {
     </MainLayout>
   );
 }
-
-    
