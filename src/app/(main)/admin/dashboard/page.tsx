@@ -1,209 +1,311 @@
 'use client';
-import MainLayout from '@/components/main-layout';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import Link from 'next/link';
+import {
+  Activity,
+  ArrowUp,
+  BarChart3,
+  CalendarCheck,
+  CalendarClock,
+  DollarSign,
+  Filter,
+  LayoutDashboard,
+  Plus,
+  Settings,
+  Stethoscope,
+  Users,
+} from 'lucide-react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-  Users,
-  Stethoscope,
-  Calendar,
-  Activity,
-  Filter,
-  Plus,
-  ArrowUp,
-} from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import Link from 'next/link';
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  ChartConfig,
+  ChartContainer,
+  ChartTooltipContent,
+} from '@/components/ui/chart';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import MainLayout from '@/components/main-layout';
 
 export default function AdminDashboardPage() {
   const stats = [
     {
-      title: 'Total Patients',
+      title: 'Total Revenue',
+      value: '$45,231.89',
+      change: '+20.1% from last month',
+      icon: <DollarSign className="h-5 w-5 text-muted-foreground" />,
+    },
+    {
+      title: 'Active Patients',
       value: '3',
-      change: '+12% this month',
-      icon: <Users className="h-6 w-6 text-blue-500" />,
-      color: 'text-blue-500',
+      change: '+180.1% from last month',
+      icon: <Users className="h-5 w-5 text-muted-foreground" />,
     },
     {
       title: 'Active Doctors',
       value: '2',
-      change: '+5% this week',
-      icon: <Stethoscope className="h-6 w-6 text-green-500" />,
-      color: 'text-green-500',
+      change: '+19% from last month',
+      icon: <Stethoscope className="h-5 w-5 text-muted-foreground" />,
     },
     {
-      title: 'Total Appointments',
+      title: 'Appointments Today',
       value: '3',
-      change: '+18% today',
-      icon: <Calendar className="h-6 w-6 text-purple-500" />,
-      color: 'text-purple-500',
-    },
-    {
-      title: 'Completed Today',
-      value: '0',
-      change: '',
-      icon: <Activity className="h-6 w-6 text-orange-500" />,
-      color: 'text-orange-500',
+      change: '+2 from yesterday',
+      icon: <CalendarCheck className="h-5 w-5 text-muted-foreground" />,
     },
   ];
 
-  const appointments = [
+  const chartData = [
+    { month: 'Jan', appointments: 186 },
+    { month: 'Feb', appointments: 305 },
+    { month: 'Mar', appointments: 237 },
+    { month: 'Apr', appointments: 173 },
+    { month: 'May', appointments: 209 },
+    { month: 'Jun', appointments: 214 },
+  ];
+
+  const chartConfig: ChartConfig = {
+    appointments: {
+      label: 'Appointments',
+      color: 'hsl(var(--primary))',
+    },
+  };
+
+  const recentAppointments = [
     {
       id: 'P001',
       name: 'Patient #P001',
-      description: 'Diabetes follow-up checkup',
-      date: '2025-01-26',
-      time: '10:30',
+      email: 'patient1@example.com',
+      doctor: 'Dr. Smith',
       type: 'Video Call',
+      status: 'Completed',
     },
     {
       id: 'P002',
       name: 'Patient #P002',
-      description: 'Anemia treatment consultation',
-      date: '2025-01-26',
-      time: '14:00',
+      email: 'patient2@example.com',
+      doctor: 'Dr. Jones',
       type: 'In Person',
+      status: 'Scheduled',
     },
     {
       id: 'P003',
       name: 'Patient #P003',
-      description: 'Joint pain assessment',
-      date: '2025-01-27',
-      time: '11:00',
+      email: 'patient3@example.com',
+      doctor: 'Dr. Brown',
       type: 'Video Call',
-    },
-  ];
-
-  const quickActions = [
-    { label: 'View All Patients', icon: <Users className="mr-2" />, href: '#' },
-    {
-      label: 'Manage Doctors',
-      icon: <Stethoscope className="mr-2" />,
-      href: '#',
-    },
-    {
-      label: 'Schedule Appointment',
-      icon: <Calendar className="mr-2" />,
-      href: '#',
-    },
-    {
-      label: 'System Analytics',
-      icon: <Activity className="mr-2" />,
-      href: '#',
+      status: 'Scheduled',
     },
   ];
 
   return (
     <MainLayout>
-      <div className="flex-1 space-y-8 p-4 md:p-8">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between space-y-4 md:space-y-0 md:space-x-4">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">
-              Admin Dashboard
-            </h1>
-            <p className="text-muted-foreground">
-              Monitor and manage the HEALTHAXIS platform
-            </p>
-          </div>
-          <div className="flex items-center space-x-2">
-            <Button variant="outline">
-              <Filter className="mr-2 h-4 w-4" /> Filter
-            </Button>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" /> Add New
-            </Button>
-          </div>
-        </div>
+      <div className="flex min-h-screen w-full flex-col">
+        <div className="flex flex-col sm:gap-4 sm:py-4 sm:pl-14">
+          <main className="flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
+            <div className="flex items-center justify-between mb-8">
+              <div>
+                <h1 className="text-3xl font-bold tracking-tight">
+                  Admin Dashboard
+                </h1>
+                <p className="text-muted-foreground">
+                  Monitor and manage the ArogyaSync platform.
+                </p>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Button variant="outline">
+                  <Filter className="mr-2 h-4 w-4" /> Filter
+                </Button>
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" /> Create
+                </Button>
+              </div>
+            </div>
 
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {stats.map((stat) => (
-            <Card key={stat.title}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  {stat.title}
-                </CardTitle>
-                <div
-                  className={`flex items-center justify-center rounded-full bg-opacity-20 p-2 bg-${stat.color.replace('text-', '')}-100`}
-                >
-                  {stat.icon}
-                </div>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              {stats.map((stat, index) => (
+                <Card key={index}>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                      {stat.title}
+                    </CardTitle>
+                    {stat.icon}
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{stat.value}</div>
+                    <p className="text-xs text-muted-foreground">
+                      {stat.change}
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+
+            <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-5">
+              <Card className="lg:col-span-3">
+                <CardHeader>
+                  <CardTitle>Appointments Overview</CardTitle>
+                  <CardDescription>
+                    A summary of appointments over the last 6 months.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pl-2">
+                  <ChartContainer config={chartConfig} className="h-[300px] w-full">
+                    <BarChart accessibilityLayer data={chartData}>
+                      <CartesianGrid vertical={false} />
+                      <XAxis
+                        dataKey="month"
+                        tickLine={false}
+                        tickMargin={10}
+                        axisLine={false}
+                      />
+                      <YAxis
+                        tickLine={false}
+                        axisLine={false}
+                        tickMargin={10}
+                        width={30}
+                      />
+                      <Tooltip
+                        cursor={false}
+                        content={<ChartTooltipContent hideIndicator />}
+                      />
+                      <Bar
+                        dataKey="appointments"
+                        fill="var(--color-appointments)"
+                        radius={8}
+                      />
+                    </BarChart>
+                  </ChartContainer>
+                </CardContent>
+              </Card>
+
+              <Card className="lg:col-span-2">
+                <CardHeader>
+                  <CardTitle>Recent Activity</CardTitle>
+                  <CardDescription>
+                    New patient registrations and appointments.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-6">
+                  <div className="flex items-center gap-4">
+                    <Avatar className="h-9 w-9">
+                      <AvatarFallback>P</AvatarFallback>
+                    </Avatar>
+                    <div className="grid gap-1">
+                      <p className="text-sm font-medium leading-none">
+                        New Patient Registered
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        patient4@example.com
+                      </p>
+                    </div>
+                    <div className="ml-auto text-sm text-muted-foreground">
+                      5 min ago
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-4">
+                    <Avatar className="h-9 w-9">
+                      <AvatarFallback>A</AvatarFallback>
+                    </Avatar>
+                    <div className="grid gap-1">
+                      <p className="text-sm font-medium leading-none">
+                        Appointment Scheduled
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        Patient #P004 with Dr. Davis
+                      </p>
+                    </div>
+                    <div className="ml-auto text-sm text-muted-foreground">
+                      15 min ago
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+
+            <Card className="mt-8">
+              <CardHeader>
+                <CardTitle>Recent Appointments</CardTitle>
+                <CardDescription>
+                  A list of the most recent appointments.
+                </CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{stat.value}</div>
-                {stat.change && (
-                  <p className="text-xs text-muted-foreground flex items-center">
-                    <ArrowUp className="h-3 w-3 mr-1 text-green-500" />
-                    <span className="text-green-500 mr-1">{stat.change.split(' ')[0]}</span>
-                    {stat.change.substring(stat.change.indexOf(' ')+1)}
-                  </p>
-                )}
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Patient</TableHead>
+                      <TableHead>Doctor</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {recentAppointments.map((appt) => (
+                      <TableRow key={appt.id}>
+                        <TableCell>
+                          <div className="font-medium">{appt.name}</div>
+                          <div className="text-sm text-muted-foreground">
+                            {appt.email}
+                          </div>
+                        </TableCell>
+                        <TableCell>{appt.doctor}</TableCell>
+                        <TableCell>{appt.type}</TableCell>
+                        <TableCell>
+                          <Badge
+                            variant={
+                              appt.status === 'Completed'
+                                ? 'default'
+                                : 'secondary'
+                            }
+                            className={
+                              appt.status === 'Completed'
+                                ? 'bg-green-100 text-green-800'
+                                : 'bg-blue-100 text-blue-800'
+                            }
+                          >
+                            {appt.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="ghost" size="sm" asChild>
+                            <Link href="#">Details</Link>
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               </CardContent>
             </Card>
-          ))}
-        </div>
-
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-          <Card className="lg:col-span-2">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>Recent Appointments</CardTitle>
-              <Button variant="link" asChild>
-                <Link href="#">View All</Link>
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {appointments.map((appt) => (
-                  <div
-                    key={appt.id}
-                    className="flex items-start md:items-center justify-between flex-col md:flex-row gap-4"
-                  >
-                    <div className="flex items-center">
-                      <Avatar className="h-9 w-9 mr-4">
-                        <AvatarFallback className="bg-primary text-primary-foreground">
-                          {appt.name.charAt(0)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <p className="font-semibold">{appt.name}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {appt.description}
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          {appt.date} &middot; {appt.time} &middot; {appt.type}
-                        </p>
-                      </div>
-                    </div>
-                    <Badge variant="outline" className="border-blue-500 text-blue-500">
-                      scheduled
-                    </Badge>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Quick Actions</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {quickActions.map((action) => (
-                <Button
-                  key={action.label}
-                  variant="outline"
-                  className="w-full justify-start p-6 text-base"
-                  asChild
-                >
-                  <Link href={action.href}>
-                    {action.icon}
-                    {action.label}
-                  </Link>
-                </Button>
-              ))}
-            </CardContent>
-          </Card>
+          </main>
         </div>
       </div>
     </MainLayout>
   );
 }
+
+    
