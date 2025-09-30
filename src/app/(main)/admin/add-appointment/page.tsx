@@ -21,8 +21,18 @@ import {
 import MainLayout from '@/components/main-layout';
 import { CalendarPlus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { doctors } from '@/lib/data/doctors';
-import { patients } from '@/lib/data/patients';
+
+const doctors = [
+    { id: '1', fullName: 'Dr. Emily White' },
+    { id: '2', fullName: 'Dr. John Smith' },
+    { id: '3', fullName: 'Dr. Sarah Jones' },
+];
+
+const patients = [
+    { id: 'P001', name: 'Patient #P001' },
+    { id: 'P002', name: 'Patient #P002' },
+    { id: 'P003', name: 'Patient #P003' },
+];
 
 export default function AddAppointmentPage() {
   const router = useRouter();

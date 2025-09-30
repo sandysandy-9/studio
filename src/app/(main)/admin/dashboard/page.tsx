@@ -57,8 +57,18 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import MainLayout from '@/components/main-layout';
-import { doctors } from '@/lib/data/doctors';
-import { patients } from '@/lib/data/patients';
+
+const doctors = [
+    { id: '1', fullName: 'Dr. Emily White', email: 'emily.white@example.com' },
+    { id: '2', fullName: 'Dr. John Smith', email: 'john.smith@example.com' },
+    { id: '3', fullName: 'Dr. Sarah Jones', email: 'sarah.jones@example.com' },
+];
+
+const patients = [
+    { id: 'P001', name: 'Patient #P001', email: 'patient1@example.com' },
+    { id: 'P002', name: 'Patient #P002', email: 'patient2@example.com' },
+    { id: 'P003', name: 'Patient #P003', email: 'patient3@example.com' },
+];
 
 export default function AdminDashboardPage() {
   const stats = [
@@ -70,13 +80,13 @@ export default function AdminDashboardPage() {
     },
     {
       title: 'Active Patients',
-      value: patients.length.toString(),
+      value: '250',
       change: '+180.1% from last month',
       icon: <Users className="h-5 w-5 text-muted-foreground" />,
     },
     {
       title: 'Active Doctors',
-      value: doctors.length.toString(),
+      value: '12',
       change: '+19% from last month',
       icon: <Stethoscope className="h-5 w-5 text-muted-foreground" />,
     },
