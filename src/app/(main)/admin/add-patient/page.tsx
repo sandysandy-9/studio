@@ -60,6 +60,7 @@ export default function AddPatientPage() {
         email: formState.email,
         phone: formState.phone,
         dob: formState.dob,
+        createdAt: new Date(),
       });
 
       toast({

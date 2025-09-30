@@ -28,7 +28,7 @@ import {
 } from 'recharts';
 import { useState, useEffect, useCallback } from 'react';
 import { collection, onSnapshot, doc, setDoc, query, orderBy, limit, getDocs, where } from 'firebase/firestore';
-
+import { formatDistanceToNow } from 'date-fns';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -68,18 +68,25 @@ import type { Doctor } from '@/lib/data/doctors';
 import { db } from '@/lib/firebase/firebase';
 import type { Patient } from '@/lib/data/patients';
 
-// Define a type for our enriched appointment
 type Appointment = {
   id: string;
   patient: Patient;
   doctor: Doctor;
+  createdAt: { seconds: number, nanoseconds: number } | Date;
   [key: string]: any;
 };
+
+type RecentActivity = {
+  type: 'appointment' | 'patient';
+  data: Appointment | Patient;
+  timestamp: Date;
+}
 
 export default function AdminDashboardPage() {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [recentActivity, setRecentActivity] = useState<RecentActivity | null>(null);
   const [appointmentsTodayCount, setAppointmentsTodayCount] = useState(0);
   const [isDataLoading, setIsDataLoading] = useState(true);
   const { toast } = useToast();
@@ -107,6 +114,11 @@ export default function AdminDashboardPage() {
             } as Appointment;
         });
         setAppointments(appointmentsData);
+        
+        if (appointmentsData.length > 0) {
+            setRecentActivity({ type: 'appointment', data: appointmentsData[0], timestamp: (appointmentsData[0].createdAt as any).toDate() });
+        }
+
       } catch (error) {
         console.error("Error fetching appointment data:", error);
         toast({ variant: "destructive", title: "Error", description: "Could not fetch appointment data." });
@@ -124,7 +136,6 @@ export default function AdminDashboardPage() {
         const doctorsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Doctor));
         setDoctors(doctorsData);
 
-        // After getting doctors, get patients and then all other data
         const unsubPatients = onSnapshot(patientsQuery, (snapshot) => {
             const patientsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Patient));
             setPatients(patientsData);
@@ -389,42 +400,33 @@ export default function AdminDashboardPage() {
                   <CardHeader>
                     <CardTitle>Recent Activity</CardTitle>
                     <CardDescription>
-                      New patient registrations and appointments.
+                      The latest platform activities.
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="grid gap-6">
-                    <div className="flex items-center gap-4">
-                      <Avatar className="h-9 w-9">
-                        <AvatarFallback>P</AvatarFallback>
-                      </Avatar>
-                      <div className="grid gap-1">
-                        <p className="text-sm font-medium leading-none">
-                          New Patient Registered
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          patient4@example.com
-                        </p>
-                      </div>
-                      <div className="ml-auto text-sm text-muted-foreground">
-                        5 min ago
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <Avatar className="h-9 w-9">
-                        <AvatarFallback>A</AvatarFallback>
-                      </Avatar>
-                      <div className="grid gap-1">
-                        <p className="text-sm font-medium leading-none">
-                          Appointment Scheduled
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          Patient #P004 with Dr. Davis
-                        </p>
-                      </div>
-                      <div className="ml-auto text-sm text-muted-foreground">
-                        15 min ago
-                      </div>
-                    </div>
+                    {recentActivity ? (
+                         <div className="flex items-center gap-4">
+                            <Avatar className="h-9 w-9">
+                                <AvatarFallback>{recentActivity.type === 'appointment' ? 'A' : 'P'}</AvatarFallback>
+                            </Avatar>
+                            <div className="grid gap-1">
+                                <p className="text-sm font-medium leading-none">
+                                {recentActivity.type === 'appointment' ? 'Appointment Scheduled' : 'New Patient Registered'}
+                                </p>
+                                <p className="text-sm text-muted-foreground">
+                                {recentActivity.type === 'appointment' ? 
+                                    `Patient ${(recentActivity.data as Appointment).patient.name} with Dr. ${(recentActivity.data as Appointment).doctor.fullName}` : 
+                                    (recentActivity.data as Patient).email
+                                }
+                                </p>
+                            </div>
+                            <div className="ml-auto text-sm text-muted-foreground">
+                                {formatDistanceToNow(recentActivity.timestamp, { addSuffix: true })}
+                            </div>
+                        </div>
+                    ) : (
+                        <p className="text-sm text-muted-foreground text-center">No recent activity.</p>
+                    )}
                   </CardContent>
                 </Card>
               </div>
