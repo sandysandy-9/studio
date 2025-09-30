@@ -3,72 +3,88 @@ import Link from 'next/link';
 import MainLayout from '@/components/main-layout';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { FilePlus2, Upload, Loader2 } from 'lucide-react';
+import { FilePlus2, Loader2 } from 'lucide-react';
 import { useTranslation } from '@/hooks/use-translation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/use-auth';
-
-interface Patient {
-  id: string;
-  name: string;
-  email: string;
-  lastVisit: string;
-}
-
-const initialPatients: Patient[] = [
-    { id: 'P001', name: 'John Doe', email: 'john.doe@example.com', lastVisit: '2024-07-15' },
-    { id: 'P002', name: 'Jane Smith', email: 'jane.smith@example.com', lastVisit: '2024-07-10' },
-];
+import { collection, onSnapshot, doc, setDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase/firebase';
+import type { Patient } from '@/lib/data/patients';
 
 export default function DoctorDashboardPage() {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const [patients, setPatients] = useState<Patient[]>(initialPatients);
-  const { user, loading } = useAuth('/doctor/login');
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [isDataLoading, setIsDataLoading] = useState(true);
+  const { user, loading: authLoading } = useAuth('/doctor/login');
+
+
+  useEffect(() => {
+    if (!user) return;
+
+    const patientsCollectionRef = collection(db, 'patients');
+    const unsubscribe = onSnapshot(patientsCollectionRef, (snapshot) => {
+      const patientsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Patient));
+      setPatients(patientsData);
+      setIsDataLoading(false);
+    }, (error) => {
+      console.error("Error fetching patients:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Could not fetch patients data."
+      });
+      setIsDataLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user, toast]);
 
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         try {
           const content = e.target?.result;
           if (typeof content !== 'string') {
             throw new Error('Failed to read file content.');
           }
-          const newPatients = JSON.parse(content);
+          const newPatients: any[] = JSON.parse(content);
           if (!Array.isArray(newPatients)) {
             throw new Error('Invalid JSON format: The root element must be an array.');
           }
           
-          const formattedPatients = newPatients.map(p => {
-            if (!p.id || !p.name || !p.email || !p.lastVisit) {
-              throw new Error('Invalid patient object: Each patient must have id, name, email, and lastVisit.');
+          let importedCount = 0;
+          await Promise.all(newPatients.map(async (patientData) => {
+             if (!patientData.id || !patientData.name || !patientData.email) {
+                console.warn('Skipping invalid patient object: must have id, name, and email.', patientData);
+                return;
             }
-            return {
-              id: p.id,
-              name: p.name,
-              email: p.email,
-              lastVisit: p.lastVisit,
-            };
-          });
+            const patientRef = doc(db, 'patients', patientData.id);
+            await setDoc(patientRef, {
+              id: patientData.id,
+              name: patientData.name,
+              email: patientData.email,
+              lastVisit: patientData.lastVisit || new Date().toISOString().split('T')[0],
+            }, { merge: true });
+            importedCount++;
+          }));
 
-          setPatients(formattedPatients);
           toast({
             title: 'Success',
-            description: `${formattedPatients.length} patients imported successfully.`,
+            description: `${importedCount} patients imported successfully.`,
           });
         } catch (error: any) {
-          console.error("Failed to parse JSON file:", error);
+          console.error("Failed to parse or import JSON file:", error);
           toast({
             variant: 'destructive',
             title: 'Import Failed',
-            description: error.message || 'Please upload a valid JSON file with an array of patients.',
+            description: error.message || 'Please upload a valid JSON file.',
           });
         }
       };
@@ -83,7 +99,7 @@ export default function DoctorDashboardPage() {
     }
   };
 
-  if (loading || !user) {
+  if (authLoading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-16 w-16 animate-spin text-primary" />
@@ -128,7 +144,7 @@ export default function DoctorDashboardPage() {
                   onChange={handleFileUpload}
                 />
                  <p className="text-xs text-muted-foreground">
-                  JSON must have id, name, email, and lastVisit.
+                  JSON must have id, name, and email.
                 </p>
               </div>
             </CardContent>
@@ -140,6 +156,11 @@ export default function DoctorDashboardPage() {
             <CardDescription>A list of your active patients.</CardDescription>
           </CardHeader>
           <CardContent>
+            {isDataLoading ? (
+              <div className="flex justify-center items-center py-10">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+              </div>
+            ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -154,7 +175,7 @@ export default function DoctorDashboardPage() {
                   <TableRow key={patient.id}>
                     <TableCell className="font-medium">{patient.name}</TableCell>
                     <TableCell>{patient.email}</TableCell>
-                    <TableCell>{patient.lastVisit}</TableCell>
+                    <TableCell>{(patient as any).lastVisit}</TableCell>
                     <TableCell className="text-right">
                        <Button variant="ghost" size="sm" asChild>
                           <Link href={`/doctor/patient/${patient.id}`}>View Details</Link>
@@ -164,6 +185,7 @@ export default function DoctorDashboardPage() {
                 ))}
               </TableBody>
             </Table>
+            )}
           </CardContent>
         </Card>
       </div>
