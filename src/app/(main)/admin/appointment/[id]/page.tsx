@@ -13,11 +13,24 @@ import { useRouter, useParams } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { doctors } from '@/lib/data/doctors';
 import { patients } from '@/lib/data/patients';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { useToast } from '@/hooks/use-toast';
 
 export default function AppointmentDetailsPage() {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
+  const { toast } = useToast();
 
   const patient = patients.find(p => p.id === id);
   const doctor = doctors[0]; // Example: Just taking the first doctor for demo
@@ -32,6 +45,15 @@ export default function AppointmentDetailsPage() {
     type: 'Video Call',
     status: 'Completed',
     notes: 'Patient reported mild headache and fatigue. Prescribed rest and hydration. Follow-up in one week if symptoms persist.'
+  };
+  
+  const handleCancelAppointment = () => {
+    toast({
+      title: 'Appointment Cancelled',
+      description: `Appointment ID: ${id} has been cancelled.`,
+      variant: 'destructive',
+    });
+    router.push('/admin/dashboard');
   };
 
   return (
@@ -106,8 +128,26 @@ export default function AppointmentDetailsPage() {
             </div>
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="outline">Edit Appointment</Button>
-            <Button variant="destructive">Cancel Appointment</Button>
+            <Button variant="outline" onClick={() => router.push(`/admin/appointment/${id}/edit`)}>Edit Appointment</Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive">Cancel Appointment</Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone. This will permanently cancel this appointment.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep Appointment</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleCancelAppointment}>
+                    Yes, Cancel It
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           </div>
         </CardContent>
       </Card>
