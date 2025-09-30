@@ -22,23 +22,41 @@ import MainLayout from '@/components/main-layout';
 import { CalendarPlus, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
+import { useState, useEffect } from 'react';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { db } from '@/lib/firebase/firebase';
+import type { Doctor } from '@/lib/data/doctors';
+import type { Patient } from '@/lib/data/patients';
 
-const doctors = [
-    { id: '1', fullName: 'Dr. Emily White' },
-    { id: '2', fullName: 'Dr. John Smith' },
-    { id: '3', fullName: 'Dr. Sarah Jones' },
-];
-
-const patients = [
-    { id: 'P001', name: 'Patient #P001' },
-    { id: 'P002', name: 'Patient #P002' },
-    { id: 'P003', name: 'Patient #P003' },
-];
 
 export default function AddAppointmentPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { user, loading } = useAuth('/admin/login');
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [isLoadingData, setIsLoadingData] = useState(true);
+
+  useEffect(() => {
+    if (!user) return;
+
+    const doctorsUnsubscribe = onSnapshot(collection(db, 'doctors'), (snapshot) => {
+      const doctorsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Doctor));
+      setDoctors(doctorsData);
+      setIsLoadingData(false);
+    });
+
+    const patientsUnsubscribe = onSnapshot(collection(db, 'patients'), (snapshot) => {
+      const patientsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Patient));
+      setPatients(patientsData);
+      setIsLoadingData(false);
+    });
+
+    return () => {
+      doctorsUnsubscribe();
+      patientsUnsubscribe();
+    };
+  }, [user]);
 
   const handleAddAppointment = (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,7 +67,7 @@ export default function AddAppointmentPage() {
     router.push('/admin/dashboard');
   };
   
-  if (loading || !user) {
+  if (loading || !user || isLoadingData) {
     return (
       <MainLayout>
         <div className="flex min-h-[calc(100vh-10rem)] items-center justify-center">
