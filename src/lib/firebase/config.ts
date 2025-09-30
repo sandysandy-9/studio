@@ -1,6 +1,9 @@
 'use client';
-// IMPORTANT: Replace this with your actual Firebase config
-// from the Firebase console!
+
+// IMPORTANT: Replace the placeholder values with your actual
+// Firebase project configuration from the Firebase console.
+// https://firebase.google.com/docs/web/setup#available-libraries
+
 const firebaseConfig = {
   apiKey: 'REPLACE_WITH_YOUR_API_KEY',
   authDomain: 'REPLACE_WITH_YOUR_AUTH_DOMAIN',
