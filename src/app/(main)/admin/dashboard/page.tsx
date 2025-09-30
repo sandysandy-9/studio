@@ -225,7 +225,7 @@ export default function AdminDashboardPage() {
 
           toast({
             title: 'Success',
-            description: `${importedCount} doctors imported successfully.`,
+            description: `${importedCount} doctors imported or updated successfully.`,
           });
 
         } catch (error: any) {
