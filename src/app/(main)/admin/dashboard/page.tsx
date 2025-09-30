@@ -26,8 +26,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { useState, useEffect } from 'react';
-import { collection, onSnapshot, doc, setDoc, query, orderBy, limit } from 'firebase/firestore';
+import { useState, useEffect, useCallback } from 'react';
+import { collection, onSnapshot, doc, setDoc, query, orderBy, limit, getDocs } from 'firebase/firestore';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -84,65 +84,52 @@ export default function AdminDashboardPage() {
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth('/admin/login');
 
-  useEffect(() => {
+  const fetchData = useCallback(async () => {
     if (!user) return;
-  
-    const doctorsUnsubscribe = onSnapshot(collection(db, 'doctors'), (snapshot) => {
-      const doctorsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Doctor));
+    setIsDataLoading(true);
+
+    try {
+      const doctorsQuery = query(collection(db, 'doctors'));
+      const patientsQuery = query(collection(db, 'patients'));
+      
+      const [doctorsSnapshot, patientsSnapshot] = await Promise.all([
+        getDocs(doctorsQuery),
+        getDocs(patientsQuery)
+      ]);
+
+      const doctorsData = doctorsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Doctor));
+      const patientsData = patientsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Patient));
+      
       setDoctors(doctorsData);
-    });
-
-    const patientsUnsubscribe = onSnapshot(collection(db, 'patients'), (snapshot) => {
-      const patientsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Patient));
       setPatients(patientsData);
-    });
 
-    const appointmentsQuery = query(collection(db, 'appointments'), orderBy('createdAt', 'desc'), limit(5));
-    const appointmentsUnsubscribe = onSnapshot(appointmentsQuery, (snapshot) => {
-        // We need both doctors and patients loaded before we can process appointments
-        if (doctors.length > 0 && patients.length > 0) {
-            const appointmentsData = snapshot.docs.map(doc => {
-                const data = doc.data();
-                const patient = patients.find(p => p.id === data.patientId) || { id: 'unknown', name: 'Unknown Patient', uid: '', email: ''};
-                const doctor = doctors.find(d => d.id === data.doctorId) || { id: 'unknown', fullName: 'Unknown Doctor', uid: '', email: '', specialization: '', license: '', phone: ''};
-                return { 
-                    id: doc.id,
-                    ...data,
-                    patient,
-                    doctor
-                } as Appointment;
-            });
-            setAppointments(appointmentsData);
-            setIsDataLoading(false);
-        }
-    }, (error) => {
-        console.error("Error fetching appointments:", error);
-        toast({ variant: "destructive", title: "Error", description: "Could not fetch appointments." });
-        setIsDataLoading(false);
-    });
+      const appointmentsQuery = query(collection(db, 'appointments'), orderBy('createdAt', 'desc'), limit(5));
+      const appointmentsSnapshot = await getDocs(appointmentsQuery);
 
-    // Need to re-fetch appointments if doctors/patients lists change
-    if (isDataLoading && doctors.length > 0 && patients.length > 0) {
-        // This is a bit of a hack to re-trigger the appointment fetch once doctors/patients are loaded
-        // A more robust solution might involve a different state management strategy
-        onSnapshot(appointmentsQuery, (snapshot) => {
-             const appointmentsData = snapshot.docs.map(doc => {
-                const data = doc.data();
-                const patient = patients.find(p => p.id === data.patientId) || { id: 'unknown', name: 'Unknown Patient', uid: '', email: '' };
-                const doctor = doctors.find(d => d.id === data.doctorId) || { id: 'unknown', fullName: 'Unknown Doctor', uid: '', email: '', specialization: '', license: '', phone: '' };
-                return { id: doc.id, ...data, patient, doctor } as Appointment;
-            });
-            setAppointments(appointmentsData);
-            setIsDataLoading(false);
-        });
+      const appointmentsData = appointmentsSnapshot.docs.map(doc => {
+          const data = doc.data();
+          const patient = patientsData.find(p => p.id === data.patientId) || { id: 'unknown', name: 'Unknown Patient', uid: '', email: ''};
+          const doctor = doctorsData.find(d => d.id === data.doctorId) || { id: 'unknown', fullName: 'Unknown Doctor', uid: '', email: '', specialization: '', license: '', phone: ''};
+          return { 
+              id: doc.id,
+              ...data,
+              patient,
+              doctor
+          } as Appointment;
+      });
+      setAppointments(appointmentsData);
+
+    } catch (error) {
+      console.error("Error fetching data:", error);
+      toast({ variant: "destructive", title: "Error", description: "Could not fetch dashboard data." });
+    } finally {
+      setIsDataLoading(false);
     }
+  }, [user, toast]);
 
-    return () => {
-        doctorsUnsubscribe();
-        patientsUnsubscribe();
-        appointmentsUnsubscribe();
-    };
-  }, [user, toast, doctors, patients, isDataLoading]);
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
 
   const stats = [
@@ -227,7 +214,7 @@ export default function AdminDashboardPage() {
             title: 'Success',
             description: `${importedCount} doctors imported or updated successfully.`,
           });
-
+          fetchData(); // Re-fetch data to reflect changes
         } catch (error: any) {
           console.error("Failed to parse or import JSON file:", error);
           toast({
