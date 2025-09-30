@@ -1,3 +1,4 @@
+'use client';
 import MainLayout from '@/components/main-layout';
 import SymptomLogger from '@/components/dashboard/symptom-logger';
 import MedicineReminders from '@/components/dashboard/medicine-reminders';
