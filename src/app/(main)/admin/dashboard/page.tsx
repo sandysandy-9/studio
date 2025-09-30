@@ -155,31 +155,48 @@ export default function AdminDashboardPage() {
       reader.onload = (e) => {
         try {
           const content = e.target?.result;
-          if (typeof content === 'string') {
-            const newDoctors = JSON.parse(content);
-            if (Array.isArray(newDoctors)) {
-              const formattedDoctors = newDoctors.map(doc => ({
-                id: doc.Doctor_ID,
-                fullName: doc.Full_Name,
-                email: doc.Email,
-              }));
-              setDoctors(formattedDoctors);
-              toast({
-                title: 'Success',
-                description: `${formattedDoctors.length} doctors imported successfully.`,
-              });
-            } else {
-              throw new Error('JSON data is not an array.');
-            }
+          if (typeof content !== 'string') {
+            throw new Error('Failed to read file content.');
           }
-        } catch (error) {
+
+          const newDoctors = JSON.parse(content);
+          
+          if (!Array.isArray(newDoctors)) {
+            throw new Error('Invalid JSON format: The root element must be an array.');
+          }
+          
+          const formattedDoctors = newDoctors.map(doc => {
+             if (!doc.Doctor_ID || !doc.Full_Name || !doc.Email) {
+                throw new Error('Invalid doctor object: Each doctor must have Doctor_ID, Full_Name, and Email.');
+            }
+            return {
+              id: doc.Doctor_ID,
+              fullName: doc.Full_Name,
+              email: doc.Email,
+            };
+          });
+
+          setDoctors(formattedDoctors);
+          toast({
+            title: 'Success',
+            description: `${formattedDoctors.length} doctors imported successfully.`,
+          });
+
+        } catch (error: any) {
           console.error("Failed to parse JSON file:", error);
           toast({
             variant: 'destructive',
             title: 'Import Failed',
-            description: 'Please upload a valid JSON file with an array of doctors.',
+            description: error.message || 'Please upload a valid JSON file with an array of doctors.',
           });
         }
+      };
+      reader.onerror = () => {
+         toast({
+            variant: 'destructive',
+            title: 'Import Failed',
+            description: 'Could not read the selected file.',
+          });
       };
       reader.readAsText(file);
     }
@@ -313,7 +330,7 @@ export default function AdminDashboardPage() {
                         onChange={handleFileUpload}
                       />
                        <p className="text-xs text-muted-foreground">
-                        Please upload a JSON file containing an array of doctor objects.
+                        JSON must contain an array of objects with 'Doctor_ID', 'Full_Name', and 'Email'.
                       </p>
                     </div>
                   </CardContent>
@@ -426,3 +443,5 @@ export default function AdminDashboardPage() {
     </MainLayout>
   );
 }
+
+    
