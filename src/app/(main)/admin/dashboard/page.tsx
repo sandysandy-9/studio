@@ -27,7 +27,7 @@ import {
   YAxis,
 } from 'recharts';
 import { useState, useEffect, useCallback } from 'react';
-import { collection, onSnapshot, doc, setDoc, query, orderBy, limit, getDocs } from 'firebase/firestore';
+import { collection, onSnapshot, doc, setDoc, query, orderBy, limit, getDocs, where } from 'firebase/firestore';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -80,6 +80,7 @@ export default function AdminDashboardPage() {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [patients, setPatients] = useState<Patient[]>([]);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [appointmentsTodayCount, setAppointmentsTodayCount] = useState(0);
   const [isDataLoading, setIsDataLoading] = useState(true);
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth('/admin/login');
@@ -92,9 +93,13 @@ export default function AdminDashboardPage() {
       const doctorsQuery = query(collection(db, 'doctors'));
       const patientsQuery = query(collection(db, 'patients'));
       
-      const [doctorsSnapshot, patientsSnapshot] = await Promise.all([
+      const today = new Date().toISOString().split('T')[0];
+      const appointmentsTodayQuery = query(collection(db, 'appointments'), where('date', '==', today));
+      
+      const [doctorsSnapshot, patientsSnapshot, appointmentsTodaySnapshot] = await Promise.all([
         getDocs(doctorsQuery),
-        getDocs(patientsQuery)
+        getDocs(patientsQuery),
+        getDocs(appointmentsTodayQuery),
       ]);
 
       const doctorsData = doctorsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Doctor));
@@ -102,6 +107,7 @@ export default function AdminDashboardPage() {
       
       setDoctors(doctorsData);
       setPatients(patientsData);
+      setAppointmentsTodayCount(appointmentsTodaySnapshot.size);
 
       const appointmentsQuery = query(collection(db, 'appointments'), orderBy('createdAt', 'desc'), limit(5));
       const appointmentsSnapshot = await getDocs(appointmentsQuery);
@@ -153,8 +159,8 @@ export default function AdminDashboardPage() {
     },
     {
       title: 'Appointments Today',
-      value: '3',
-      change: '+2 from yesterday',
+      value: `${appointmentsTodayCount}`,
+      change: `+${appointmentsTodayCount} scheduled`,
       icon: <CalendarCheck className="h-5 w-5 text-muted-foreground" />,
     },
   ];
