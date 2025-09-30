@@ -3,16 +3,19 @@
 // =================================================================================
 // IMPORTANT: FIREBASE CONFIGURATION
 // =================================================================================
-// This file contains placeholder values. To connect your app to Firebase,
-// you must replace these placeholders with your actual Firebase project configuration.
+// The `auth/api-key-not-valid` error is happening because the values below are
+// still placeholders. You must replace them with your actual Firebase project
+// configuration for the app to work.
 //
-// You can get your configuration from the Firebase console:
-// 1. Go to your project's settings.
-// 2. In the "Your apps" card, select the app for which you need a config object.
-// 3. Select "Config" for the Firebase SDK snippet.
-// 4. Copy the config object and paste it below, replacing the placeholder values.
-//
-// Learn more here: https://firebase.google.com/docs/web/setup#available-libraries
+// HOW TO GET YOUR CONFIG:
+// 1. Go to the Firebase Console: https://console.firebase.google.com/
+// 2. Select your project (or create a new one).
+// 3. In the project overview, click the "</>" icon to add a web app (or select
+//    an existing web app).
+// 4. Find your app's configuration object (it looks just like the `firebaseConfig`
+//    variable below).
+// 5. Copy the values from your Firebase project and paste them here, replacing
+//    all the "REPLACE_WITH_..." placeholders.
 // =================================================================================
 
 const firebaseConfig = {
