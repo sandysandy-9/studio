@@ -13,7 +13,7 @@ export default function NotFound() {
               </div>
 
               <div className="contant_box_404">
-                <h3 className="text-3xl font-bold">Look like you're lost</h3>
+                <h3 className="font-headline text-3xl font-bold">Look like you're lost</h3>
 
                 <p>the page you are looking for not avaible!</p>
 

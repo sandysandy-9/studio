@@ -20,7 +20,7 @@ export default {
     extend: {
       fontFamily: {
         body: ['var(--font-pt-sans)', ...fontFamily.sans],
-        headline: ['var(--font-pt-sans)', ...fontFamily.sans],
+        headline: ['var(--font-arvo)', ...fontFamily.sans],
       },
       colors: {
         background: 'hsl(var(--background))',
