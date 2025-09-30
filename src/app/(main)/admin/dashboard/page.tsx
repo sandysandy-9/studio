@@ -154,13 +154,13 @@ export default function AdminDashboardPage() {
     },
     {
       title: 'Active Patients',
-      value: patients.length.toString(),
+      value: `+${patients.length}`,
       change: '+1 from last month',
       icon: <Users className="h-5 w-5 text-muted-foreground" />,
     },
     {
       title: 'Active Doctors',
-      value: doctors.length.toString(),
+      value: `+${doctors.length}`,
       change: '+2 from last month',
       icon: <Stethoscope className="h-5 w-5 text-muted-foreground" />,
     },
