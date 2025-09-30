@@ -19,7 +19,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import MainLayout from '@/components/main-layout';
-import { Calendar, Edit } from 'lucide-react';
+import { Edit } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { doctors } from '@/lib/data/doctors';
 import { patients } from '@/lib/data/patients';
