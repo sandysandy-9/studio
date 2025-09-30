@@ -13,6 +13,7 @@ import {
   Plus,
   Settings,
   Stethoscope,
+  Upload,
   Users,
 } from 'lucide-react';
 import {
@@ -24,6 +25,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { useState } from 'react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -57,8 +59,10 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import MainLayout from '@/components/main-layout';
+import { Input } from '@/components/ui/input';
+import { useToast } from '@/hooks/use-toast';
 
-const doctors = [
+const initialDoctors = [
     { id: '1', fullName: 'Dr. Emily White', email: 'emily.white@example.com' },
     { id: '2', fullName: 'Dr. John Smith', email: 'john.smith@example.com' },
     { id: '3', fullName: 'Dr. Sarah Jones', email: 'sarah.jones@example.com' },
@@ -70,7 +74,16 @@ const patients = [
     { id: 'P003', name: 'Patient #P003', email: 'patient3@example.com' },
 ];
 
+interface Doctor {
+    id: string;
+    fullName: string;
+    email: string;
+}
+
 export default function AdminDashboardPage() {
+  const [doctors, setDoctors] = useState<Doctor[]>(initialDoctors);
+  const { toast } = useToast();
+  
   const stats = [
     {
       title: 'Total Revenue',
@@ -86,7 +99,7 @@ export default function AdminDashboardPage() {
     },
     {
       title: 'Active Doctors',
-      value: '12',
+      value: doctors.length.toString(),
       change: '+19% from last month',
       icon: <Stethoscope className="h-5 w-5 text-muted-foreground" />,
     },
@@ -117,23 +130,60 @@ export default function AdminDashboardPage() {
   const recentAppointments = [
     {
       patient: patients[0],
-      doctor: doctors[0],
+      doctor: doctors[0] || initialDoctors[0],
       type: 'Video Call',
       status: 'Completed',
     },
     {
       patient: patients[1],
-      doctor: doctors[1],
+      doctor: doctors[1] || initialDoctors[1],
       type: 'In Person',
       status: 'Scheduled',
     },
     {
       patient: patients[2],
-      doctor: doctors[2],
+      doctor: doctors[2] || initialDoctors[2],
       type: 'Video Call',
       status: 'Scheduled',
     },
   ];
+  
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const content = e.target?.result;
+          if (typeof content === 'string') {
+            const newDoctors = JSON.parse(content);
+            if (Array.isArray(newDoctors)) {
+              const formattedDoctors = newDoctors.map(doc => ({
+                id: doc.Doctor_ID,
+                fullName: doc.Full_Name,
+                email: doc.Email,
+              }));
+              setDoctors(formattedDoctors);
+              toast({
+                title: 'Success',
+                description: `${formattedDoctors.length} doctors imported successfully.`,
+              });
+            } else {
+              throw new Error('JSON data is not an array.');
+            }
+          }
+        } catch (error) {
+          console.error("Failed to parse JSON file:", error);
+          toast({
+            variant: 'destructive',
+            title: 'Import Failed',
+            description: 'Please upload a valid JSON file with an array of doctors.',
+          });
+        }
+      };
+      reader.readAsText(file);
+    }
+  };
 
   return (
     <MainLayout>
@@ -246,48 +296,72 @@ export default function AdminDashboardPage() {
                 </CardContent>
               </Card>
 
-              <Card className="lg:col-span-2">
-                <CardHeader>
-                  <CardTitle>Recent Activity</CardTitle>
-                  <CardDescription>
-                    New patient registrations and appointments.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-6">
-                  <div className="flex items-center gap-4">
-                    <Avatar className="h-9 w-9">
-                      <AvatarFallback>P</AvatarFallback>
-                    </Avatar>
-                    <div className="grid gap-1">
-                      <p className="text-sm font-medium leading-none">
-                        New Patient Registered
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        patient4@example.com
-                      </p>
-                    </div>
-                    <div className="ml-auto text-sm text-muted-foreground">
-                      5 min ago
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <Avatar className="h-9 w-9">
-                      <AvatarFallback>A</AvatarFallback>
-                    </Avatar>
-                    <div className="grid gap-1">
-                      <p className="text-sm font-medium leading-none">
-                        Appointment Scheduled
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        Patient #P004 with Dr. Davis
+              <div className="lg:col-span-2 space-y-8">
+                 <Card>
+                  <CardHeader>
+                    <CardTitle>Import Doctors</CardTitle>
+                    <CardDescription>
+                      Upload a JSON file to add doctors in bulk.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex flex-col gap-4">
+                      <Input
+                        id="bulk-doctor-upload"
+                        type="file"
+                        accept=".json"
+                        onChange={handleFileUpload}
+                      />
+                       <p className="text-xs text-muted-foreground">
+                        Please upload a JSON file containing an array of doctor objects.
                       </p>
                     </div>
-                    <div className="ml-auto text-sm text-muted-foreground">
-                      15 min ago
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Recent Activity</CardTitle>
+                    <CardDescription>
+                      New patient registrations and appointments.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="grid gap-6">
+                    <div className="flex items-center gap-4">
+                      <Avatar className="h-9 w-9">
+                        <AvatarFallback>P</AvatarFallback>
+                      </Avatar>
+                      <div className="grid gap-1">
+                        <p className="text-sm font-medium leading-none">
+                          New Patient Registered
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          patient4@example.com
+                        </p>
+                      </div>
+                      <div className="ml-auto text-sm text-muted-foreground">
+                        5 min ago
+                      </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
+                    <div className="flex items-center gap-4">
+                      <Avatar className="h-9 w-9">
+                        <AvatarFallback>A</AvatarFallback>
+                      </Avatar>
+                      <div className="grid gap-1">
+                        <p className="text-sm font-medium leading-none">
+                          Appointment Scheduled
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          Patient #P004 with Dr. Davis
+                        </p>
+                      </div>
+                      <div className="ml-auto text-sm text-muted-foreground">
+                        15 min ago
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
             </div>
 
             <Card className="mt-8">
