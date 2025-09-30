@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Calendar, Clock, Stethoscope, User, Video } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, Stethoscope, User, Video, Loader2 } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
 import { doctors } from '@/lib/data/doctors';
@@ -25,12 +25,15 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function AppointmentDetailsPage() {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
   const { toast } = useToast();
+  const { user, loading } = useAuth('/admin/login');
+
 
   const patient = patients.find(p => p.id === id);
   const doctor = doctors[0]; // Example: Just taking the first doctor for demo
@@ -55,6 +58,16 @@ export default function AppointmentDetailsPage() {
     });
     router.push('/admin/dashboard');
   };
+  
+  if (loading || !user) {
+    return (
+      <MainLayout>
+        <div className="flex min-h-[calc(100vh-10rem)] items-center justify-center">
+          <Loader2 className="h-16 w-16 animate-spin text-primary" />
+        </div>
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout>

@@ -11,12 +11,14 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import MainLayout from '@/components/main-layout';
-import { UserPlus } from 'lucide-react';
+import { Loader2, UserPlus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function AddPatientPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { user, loading } = useAuth('/admin/login');
 
   const handleAddPatient = (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,6 +30,16 @@ export default function AddPatientPage() {
     });
     router.push('/admin/dashboard');
   };
+  
+  if (loading || !user) {
+    return (
+      <MainLayout>
+        <div className="flex min-h-[calc(100vh-10rem)] items-center justify-center">
+          <Loader2 className="h-16 w-16 animate-spin text-primary" />
+        </div>
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout>

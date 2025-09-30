@@ -8,17 +8,19 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, User, Calendar, FileText, Mail, Phone } from 'lucide-react';
+import { ArrowLeft, User, Calendar, FileText, Mail, Phone, Loader2 } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { patients } from '@/lib/data/patients';
 import { doctors } from '@/lib/data/doctors';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function PatientDetailsPage() {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
+  const { user, loading } = useAuth('/doctor/login');
 
   // In a real app, you'd fetch all this data from your backend
   const patient = patients.find(p => p.id === id) || { name: 'Unknown Patient', email: 'N/A', id: 'N/A'};
@@ -53,6 +55,16 @@ export default function PatientDetailsPage() {
       summary: 'Patient experienced a headache and fatigue.',
     },
   ];
+
+  if (loading || !user) {
+    return (
+      <MainLayout>
+        <div className="flex min-h-[calc(100vh-10rem)] items-center justify-center">
+          <Loader2 className="h-16 w-16 animate-spin text-primary" />
+        </div>
+      </MainLayout>
+    );
+  }
 
   if (!patient) {
     return (

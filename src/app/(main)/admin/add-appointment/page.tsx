@@ -19,8 +19,9 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import MainLayout from '@/components/main-layout';
-import { CalendarPlus } from 'lucide-react';
+import { CalendarPlus, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/hooks/use-auth';
 
 const doctors = [
     { id: '1', fullName: 'Dr. Emily White' },
@@ -37,6 +38,7 @@ const patients = [
 export default function AddAppointmentPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { user, loading } = useAuth('/admin/login');
 
   const handleAddAppointment = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,6 +48,16 @@ export default function AddAppointmentPage() {
     });
     router.push('/admin/dashboard');
   };
+  
+  if (loading || !user) {
+    return (
+      <MainLayout>
+        <div className="flex min-h-[calc(100vh-10rem)] items-center justify-center">
+          <Loader2 className="h-16 w-16 animate-spin text-primary" />
+        </div>
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout>

@@ -19,17 +19,20 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import MainLayout from '@/components/main-layout';
-import { Edit } from 'lucide-react';
+import { Edit, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { doctors } from '@/lib/data/doctors';
 import { patients } from '@/lib/data/patients';
 import { useEffect, useState } from 'react';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function EditAppointmentPage() {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
   const { toast } = useToast();
+  const { user, loading } = useAuth('/admin/login');
+
 
   // In a real app, you would fetch appointment data. Here we'll simulate it.
   const [appointment, setAppointment] = useState({
@@ -70,6 +73,16 @@ export default function EditAppointmentPage() {
     const value = 'value' in e ? e.value : e.target.value;
      setAppointment(prev => ({ ...prev, [name]: value }));
   };
+
+  if (loading || !user) {
+    return (
+      <MainLayout>
+        <div className="flex min-h-[calc(100vh-10rem)] items-center justify-center">
+          <Loader2 className="h-16 w-16 animate-spin text-primary" />
+        </div>
+      </MainLayout>
+    );
+  }
 
   return (
     <MainLayout>
