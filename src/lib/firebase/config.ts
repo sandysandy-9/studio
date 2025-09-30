@@ -1,70 +1,70 @@
 'use client';
 
 // =================================================================================
-// IMPORTANT: FIREBASE CONFIGURATION
+// !!!!!!!!!!!!!!!!!!!!!!!!!!!!! IMPORTANT - PLEASE READ !!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 // =================================================================================
-// The application is failing because the configuration values below are still
-// placeholders. You MUST replace them with your actual Firebase project's
-// configuration for the app to work.
 //
+// YOUR APPLICATION IS NOT WORKING BECAUSE OF THIS FILE.
+//
+// The Firebase configuration below is using placeholder values. You MUST replace
+// them with the actual configuration values from YOUR Firebase project for the
+// application to connect to Firebase and for authentication to work.
+//
+// =================================================================================
 // HOW TO GET YOUR FIREBASE CONFIGURATION:
+// =================================================================================
 //
-// 1. Go to the Firebase Console:
-//    https://console.firebase.google.com/
+// 1.  **Go to the Firebase Console:**
+//     Open this URL in your browser: https://console.firebase.google.com/
 //
-// 2. Select your project.
-//    (If you don't have one, create one).
+// 2.  **Select your project** from the list.
 //
-// 3. In the main project page, click the "Project Overview" gear icon on the
-//    left sidebar, then select "Project settings".
+// 3.  **Navigate to Project Settings:**
+//     - Click the gear icon (⚙️) next to "Project Overview" in the top-left sidebar.
+//     - Select "Project settings" from the dropdown menu.
 //
-// 4. In the "General" tab, scroll down to the "Your apps" section.
+// 4.  **Find Your Web App:**
+//     - In the "General" tab, scroll down to the "Your apps" section.
+//     - Click on the name of your web app (it usually has an icon like `</>`).
 //
-// 5. Look for a web app ("</>").
-//    (If you don't have one, click "Add app", select the web platform "</>",
-//    give your app a nickname, and register it).
+// 5.  **Get the Configuration Object:**
+//     - In the "Firebase SDK snippet" section, select the "Config" option.
+//     - A code block will appear, starting with `const firebaseConfig = { ... };`
 //
-// 6. In your web app's settings, find the "Firebase SDK snippet" section and
-//    select the "Config" option.
-//
-// 7. You will see a code block that looks like this:
-//
-//    const firebaseConfig = {
-//      apiKey: "AIz...",
-//      authDomain: "your-project-id.firebaseapp.com",
-//      projectId: "your-project-id",
-//      storageBucket: "your-project-id.appspot.com",
-//      messagingSenderId: "123...",
-//      appId: "1:123...:web:abc...",
-//      measurementId: "G-..."
-//    };
-//
-// 8. Copy EACH value from YOUR project's config and paste it into the
-//    `firebaseConfig` object below, replacing the "REPLACE_WITH_..."
-//    placeholders. ALL VALUES ARE REQUIRED.
+// 6.  **Copy and Paste EACH Value:**
+//     - You need to copy every value from YOUR Firebase project's config object
+//       and paste it into the `firebaseConfig` object below.
+//     - **REPLACE EVERY `REPLACE_WITH_YOUR_...` STRING.**
 //
 // =================================================================================
 
 const firebaseConfig = {
-  // Found in your Firebase project settings.
+  // 1. COPY & PASTE your `apiKey` here.
+  // It's a long string of letters and numbers.
   apiKey: "REPLACE_WITH_YOUR_API_KEY",
 
-  // Should look like: your-project-id.firebaseapp.com
+  // 2. COPY & PASTE your `authDomain` here.
+  // It looks like: your-project-id.firebaseapp.com
   authDomain: "REPLACE_WITH_YOUR_AUTH_DOMAIN",
 
-  // Your unique project identifier.
+  // 3. COPY & PASTE your `projectId` here.
+  // This is your unique project identifier.
   projectId: "REPLACE_WITH_YOUR_PROJECT_ID",
 
-  // Should look like: your-project-id.appspot.com
+  // 4. COPY & PASTE your `storageBucket` here.
+  // It looks like: your-project-id.appspot.com
   storageBucket: "REPLACE_WITH_YOUR_STORAGE_BUCKET",
 
-  // A unique numeric ID.
+  // 5. COPY & PASTE your `messagingSenderId` here.
+  // This is a unique numeric ID.
   messagingSenderId: "REPLACE_WITH_YOUR_MESSAGING_SENDER_ID",
 
-  // Should start with "1:" and look like: 1:123...:web:abc...
+  // 6. COPY & PASTE your `appId` here.
+  // It starts with "1:" and looks like: 1:123...:web:abc...
   appId: "REPLACE_WITH_YOUR_APP_ID",
 
-  // Optional, for Google Analytics. Should start with "G-".
+  // 7. COPY & PASTE your `measurementId` here (optional, for Google Analytics).
+  // It starts with "G-".
   measurementId: "REPLACE_WITH_YOUR_MEASUREMENT_ID"
 };
 
