@@ -26,7 +26,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { collection, onSnapshot, doc, setDoc } from 'firebase/firestore';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -63,29 +64,38 @@ import MainLayout from '@/components/main-layout';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
+import { Doctor } from '@/lib/data/doctors';
+import { db } from '@/lib/firebase/firebase';
+import { patients } from '@/lib/data/patients';
 
-const initialDoctors = [
-    { id: '1', fullName: 'Dr. Emily White', email: 'emily.white@example.com' },
-    { id: '2', fullName: 'Dr. John Smith', email: 'john.smith@example.com' },
-    { id: '3', fullName: 'Dr. Sarah Jones', email: 'sarah.jones@example.com' },
-];
-
-const patients = [
-    { id: 'P001', name: 'Patient #P001', email: 'patient1@example.com' },
-    { id: 'P002', name: 'Patient #P002', email: 'patient2@example.com' },
-    { id: 'P003', name: 'Patient #P003', email: 'patient3@example.com' },
-];
-
-interface Doctor {
-    id: string;
-    fullName: string;
-    email: string;
-}
 
 export default function AdminDashboardPage() {
-  const [doctors, setDoctors] = useState<Doctor[]>(initialDoctors);
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [isDataLoading, setIsDataLoading] = useState(true);
   const { toast } = useToast();
-  const { user, loading } = useAuth('/admin/login');
+  const { user, loading: authLoading } = useAuth('/admin/login');
+
+  useEffect(() => {
+    if (!user) return;
+  
+    const doctorsCollectionRef = collection(db, 'doctors');
+    const unsubscribe = onSnapshot(doctorsCollectionRef, (snapshot) => {
+      const doctorsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Doctor));
+      setDoctors(doctorsData);
+      setIsDataLoading(false);
+    }, (error) => {
+      console.error("Error fetching doctors:", error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Could not fetch doctors data."
+      });
+      setIsDataLoading(false);
+    });
+  
+    return () => unsubscribe();
+  }, [user, toast]);
+
 
   const stats = [
     {
@@ -133,19 +143,19 @@ export default function AdminDashboardPage() {
   const recentAppointments = [
     {
       patient: patients[0],
-      doctor: doctors[0] || initialDoctors[0],
+      doctor: doctors[0] || { fullName: 'N/A' },
       type: 'Video Call',
       status: 'Completed',
     },
     {
       patient: patients[1],
-      doctor: doctors[1] || initialDoctors[1],
+      doctor: doctors[1] || { fullName: 'N/A' },
       type: 'In Person',
       status: 'Scheduled',
     },
     {
       patient: patients[2],
-      doctor: doctors[2] || initialDoctors[2],
+      doctor: doctors[2] || { fullName: 'N/A' },
       type: 'Video Call',
       status: 'Scheduled',
     },
@@ -155,38 +165,44 @@ export default function AdminDashboardPage() {
     const file = event.target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = async (e) => {
         try {
           const content = e.target?.result;
           if (typeof content !== 'string') {
             throw new Error('Failed to read file content.');
           }
 
-          const newDoctors = JSON.parse(content);
+          const newDoctors: any[] = JSON.parse(content);
           
           if (!Array.isArray(newDoctors)) {
             throw new Error('Invalid JSON format: The root element must be an array.');
           }
           
-          const formattedDoctors = newDoctors.map(doc => {
-             if (!doc.Doctor_ID || !doc.Full_Name || !doc.Email) {
-                throw new Error('Invalid doctor object: Each doctor must have Doctor_ID, Full_Name, and Email.');
+          let importedCount = 0;
+          await Promise.all(newDoctors.map(async (docData) => {
+             if (!docData.Doctor_ID || !docData.Full_Name || !docData.Email) {
+                console.warn('Skipping invalid doctor object:', docData);
+                return;
             }
-            return {
-              id: doc.Doctor_ID,
-              fullName: doc.Full_Name,
-              email: doc.Email,
-            };
-          });
+            const doctorRef = doc(db, 'doctors', docData.Doctor_ID);
+            await setDoc(doctorRef, {
+              uid: docData.Doctor_ID,
+              fullName: docData.Full_Name,
+              email: docData.Email,
+              specialization: docData.Specialization || 'N/A',
+              license: docData.License || 'N/A',
+              phone: docData.Phone || 'N/A',
+            }, { merge: true });
+            importedCount++;
+          }));
 
-          setDoctors(formattedDoctors);
           toast({
             title: 'Success',
-            description: `${formattedDoctors.length} doctors imported successfully.`,
+            description: `${importedCount} doctors imported successfully.`,
           });
 
         } catch (error: any) {
-          console.error("Failed to parse JSON file:", error);
+          console.error("Failed to parse or import JSON file:", error);
           toast({
             variant: 'destructive',
             title: 'Import Failed',
@@ -205,7 +221,7 @@ export default function AdminDashboardPage() {
     }
   };
 
-  if (loading || !user) {
+  if (authLoading || !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <Loader2 className="h-16 w-16 animate-spin text-primary" />
@@ -329,7 +345,7 @@ export default function AdminDashboardPage() {
                   <CardHeader>
                     <CardTitle>Import Doctors</CardTitle>
                     <CardDescription>
-                      Upload a JSON file to add doctors in bulk.
+                      Upload a JSON file to add or update doctors in bulk.
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -400,6 +416,11 @@ export default function AdminDashboardPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
+                 {isDataLoading ? (
+                    <div className="flex justify-center items-center py-10">
+                      <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    </div>
+                  ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -446,6 +467,7 @@ export default function AdminDashboardPage() {
                     ))}
                   </TableBody>
                 </Table>
+                )}
               </CardContent>
             </Card>
           </main>
