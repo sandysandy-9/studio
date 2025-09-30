@@ -85,82 +85,86 @@ export default function AdminDashboardPage() {
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth('/admin/login');
 
-  const fetchData = useCallback(async () => {
+  const fetchData = useCallback(async (doctorsData: Doctor[], patientsData: Patient[]) => {
+      try {
+        const today = new Date().toISOString().split('T')[0];
+        const appointmentsTodayQuery = query(collection(db, 'appointments'), where('date', '==', today));
+        const appointmentsTodaySnapshot = await getDocs(appointmentsTodayQuery);
+        setAppointmentsTodayCount(appointmentsTodaySnapshot.size);
+
+        const appointmentsQuery = query(collection(db, 'appointments'), orderBy('createdAt', 'desc'), limit(5));
+        const appointmentsSnapshot = await getDocs(appointmentsQuery);
+
+        const appointmentsData = appointmentsSnapshot.docs.map(doc => {
+            const data = doc.data();
+            const patient = patientsData.find(p => p.id === data.patientId) || { id: 'unknown', name: 'Unknown Patient', uid: '', email: ''};
+            const doctor = doctorsData.find(d => d.id === data.doctorId) || { id: 'unknown', fullName: 'Unknown Doctor', uid: '', email: '', specialization: '', license: '', phone: ''};
+            return { 
+                id: doc.id,
+                ...data,
+                patient,
+                doctor
+            } as Appointment;
+        });
+        setAppointments(appointmentsData);
+      } catch (error) {
+        console.error("Error fetching appointment data:", error);
+        toast({ variant: "destructive", title: "Error", description: "Could not fetch appointment data." });
+      }
+  }, [toast]);
+
+  useEffect(() => {
     if (!user) return;
     setIsDataLoading(true);
 
-    try {
-      const doctorsQuery = query(collection(db, 'doctors'));
-      const patientsQuery = query(collection(db, 'patients'));
-      
-      const today = new Date().toISOString().split('T')[0];
-      const appointmentsTodayQuery = query(collection(db, 'appointments'), where('date', '==', today));
-      
-      const [doctorsSnapshot, patientsSnapshot, appointmentsTodaySnapshot] = await Promise.all([
-        getDocs(doctorsQuery),
-        getDocs(patientsQuery),
-        getDocs(appointmentsTodayQuery),
-      ]);
+    const doctorsQuery = query(collection(db, 'doctors'));
+    const patientsQuery = query(collection(db, 'patients'));
 
-      const doctorsData = doctorsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Doctor));
-      const patientsData = patientsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Patient));
-      
-      setDoctors(doctorsData);
-      setPatients(patientsData);
-      setAppointmentsTodayCount(appointmentsTodaySnapshot.size);
+    const unsubDoctors = onSnapshot(doctorsQuery, (snapshot) => {
+        const doctorsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Doctor));
+        setDoctors(doctorsData);
 
-      const appointmentsQuery = query(collection(db, 'appointments'), orderBy('createdAt', 'desc'), limit(5));
-      const appointmentsSnapshot = await getDocs(appointmentsQuery);
+        // After getting doctors, get patients and then all other data
+        const unsubPatients = onSnapshot(patientsQuery, (snapshot) => {
+            const patientsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Patient));
+            setPatients(patientsData);
+            fetchData(doctorsData, patientsData);
+            setIsDataLoading(false);
+        }, (error) => {
+            console.error("Error fetching patients:", error);
+            toast({ variant: "destructive", title: "Error", description: "Could not fetch patients data." });
+            setIsDataLoading(false);
+        });
+        return unsubPatients;
+    }, (error) => {
+        console.error("Error fetching doctors:", error);
+        toast({ variant: "destructive", title: "Error", description: "Could not fetch doctors data." });
+        setIsDataLoading(false);
+    });
 
-      const appointmentsData = appointmentsSnapshot.docs.map(doc => {
-          const data = doc.data();
-          const patient = patientsData.find(p => p.id === data.patientId) || { id: 'unknown', name: 'Unknown Patient', uid: '', email: ''};
-          const doctor = doctorsData.find(d => d.id === data.doctorId) || { id: 'unknown', fullName: 'Unknown Doctor', uid: '', email: '', specialization: '', license: '', phone: ''};
-          return { 
-              id: doc.id,
-              ...data,
-              patient,
-              doctor
-          } as Appointment;
-      });
-      setAppointments(appointmentsData);
-
-    } catch (error) {
-      console.error("Error fetching data:", error);
-      toast({ variant: "destructive", title: "Error", description: "Could not fetch dashboard data." });
-    } finally {
-      setIsDataLoading(false);
-    }
-  }, [user, toast]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    return () => {
+      unsubDoctors();
+    };
+  }, [user, toast, fetchData]);
 
 
   const stats = [
     {
-      title: 'Total Revenue',
-      value: '$45,231.89',
-      change: '+20.1% from last month',
-      icon: <DollarSign className="h-5 w-5 text-muted-foreground" />,
-    },
-    {
       title: 'Active Patients',
-      value: `+${patients.length}`,
-      change: '+1 from last month',
+      value: `${patients.length}`,
+      change: 'Total registered patients',
       icon: <Users className="h-5 w-5 text-muted-foreground" />,
     },
     {
       title: 'Active Doctors',
-      value: `+${doctors.length}`,
-      change: '+2 from last month',
+      value: `${doctors.length}`,
+      change: 'Total registered doctors',
       icon: <Stethoscope className="h-5 w-5 text-muted-foreground" />,
     },
     {
       title: 'Appointments Today',
       value: `${appointmentsTodayCount}`,
-      change: `+${appointmentsTodayCount} scheduled`,
+      change: 'Total appointments scheduled for today',
       icon: <CalendarCheck className="h-5 w-5 text-muted-foreground" />,
     },
   ];
@@ -220,7 +224,6 @@ export default function AdminDashboardPage() {
             title: 'Success',
             description: `${importedCount} doctors imported or updated successfully.`,
           });
-          fetchData(); // Re-fetch data to reflect changes
         } catch (error: any) {
           console.error("Failed to parse or import JSON file:", error);
           toast({
@@ -300,7 +303,7 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {stats.map((stat, index) => (
                 <Card key={index}>
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
