@@ -180,18 +180,18 @@ export default function AdminDashboardPage() {
           
           let importedCount = 0;
           await Promise.all(newDoctors.map(async (docData) => {
-             if (!docData.Doctor_ID || !docData.Full_Name || !docData.Email) {
-                console.warn('Skipping invalid doctor object:', docData);
+             if (!docData.uid || !docData.fullName || !docData.email) {
+                console.warn('Skipping invalid doctor object: must have uid, fullName, and email.', docData);
                 return;
             }
-            const doctorRef = doc(db, 'doctors', docData.Doctor_ID);
+            const doctorRef = doc(db, 'doctors', docData.uid);
             await setDoc(doctorRef, {
-              uid: docData.Doctor_ID,
-              fullName: docData.Full_Name,
-              email: docData.Email,
-              specialization: docData.Specialization || 'N/A',
-              license: docData.License || 'N/A',
-              phone: docData.Phone || 'N/A',
+              uid: docData.uid,
+              fullName: docData.fullName,
+              email: docData.email,
+              specialization: docData.specialization || 'N/A',
+              license: docData.license || 'N/A',
+              phone: docData.phone || 'N/A',
             }, { merge: true });
             importedCount++;
           }));
@@ -357,7 +357,7 @@ export default function AdminDashboardPage() {
                         onChange={handleFileUpload}
                       />
                        <p className="text-xs text-muted-foreground">
-                        JSON must contain an array of objects with 'Doctor_ID', 'Full_Name', and 'Email'.
+                        JSON objects must contain 'uid', 'fullName', and 'email'.
                       </p>
                     </div>
                   </CardContent>
@@ -476,3 +476,5 @@ export default function AdminDashboardPage() {
     </MainLayout>
   );
 }
+
+    
