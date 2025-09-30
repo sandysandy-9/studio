@@ -8,55 +8,88 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, User, Calendar, FileText, Mail, Phone, Loader2 } from 'lucide-react';
+import { ArrowLeft, User, Calendar, FileText, Mail, Phone, Loader2, AlertTriangle } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { patients } from '@/lib/data/patients';
-import { doctors } from '@/lib/data/doctors';
 import { useAuth } from '@/hooks/use-auth';
+import { useEffect, useState } from 'react';
+import { doc, getDoc, collection, query, where, onSnapshot } from 'firebase/firestore';
+import { db } from '@/lib/firebase/firebase';
+import type { Patient } from '@/lib/data/patients';
+
+type Appointment = {
+  id: string;
+  doctorName: string;
+  date: string;
+  time: string;
+  type: string;
+  status: string;
+};
 
 export default function PatientDetailsPage() {
   const router = useRouter();
   const params = useParams();
   const { id } = params;
-  const { user, loading } = useAuth('/doctor/login');
+  const patientId = Array.isArray(id) ? id[0] : id;
+  const { user, loading: authLoading } = useAuth('/doctor/login');
 
-  // In a real app, you'd fetch all this data from your backend
-  const patient = patients.find(p => p.id === id) || { name: 'Unknown Patient', email: 'N/A', id: 'N/A'};
-  const appointments = [
-    {
-      id: 'APP001',
-      doctor: doctors[0].fullName,
-      date: '2024-08-15',
-      time: '11:00 AM',
-      type: 'Video Call',
-      status: 'Upcoming',
-    },
-    {
-      id: 'APP002',
-      doctor: doctors[1].fullName,
-      date: '2024-07-20',
-      time: '02:30 PM',
-      type: 'In Person',
-      status: 'Completed',
-    },
-  ];
+  const [patient, setPatient] = useState<Patient | null>(null);
+  const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const healthLogs = [
-    {
-      date: '2024-07-28',
-      log: 'Feeling good, no major issues.',
-      summary: 'Patient reports feeling well.',
-    },
-    {
-      date: '2024-07-27',
-      log: 'Headache and mild fatigue in the evening.',
-      summary: 'Patient experienced a headache and fatigue.',
-    },
-  ];
+  useEffect(() => {
+    if (!user || !patientId) return;
 
-  if (loading || !user) {
+    const fetchPatientDetails = async () => {
+      try {
+        const patientRef = doc(db, 'patients', patientId);
+        const patientSnap = await getDoc(patientRef);
+
+        if (!patientSnap.exists()) {
+          setError('Patient not found.');
+          setIsLoading(false);
+          return;
+        }
+        setPatient({ id: patientSnap.id, ...patientSnap.data() } as Patient);
+
+        // Fetch appointments for this patient
+        const appointmentsQuery = query(collection(db, 'appointments'), where('patientId', '==', patientId));
+        const unsubscribe = onSnapshot(appointmentsQuery, async (snapshot) => {
+          const appointmentsData = await Promise.all(snapshot.docs.map(async (appointmentDoc) => {
+            const appointmentData = appointmentDoc.data();
+            const doctorRef = doc(db, 'doctors', appointmentData.doctorId);
+            const doctorSnap = await getDoc(doctorRef);
+            const doctorName = doctorSnap.exists() ? doctorSnap.data().fullName : 'Unknown Doctor';
+
+            return {
+              id: appointmentDoc.id,
+              doctorName: doctorName,
+              date: appointmentData.date,
+              time: appointmentData.time,
+              type: appointmentData.type,
+              status: appointmentData.status,
+            } as Appointment;
+          }));
+          setAppointments(appointmentsData);
+        });
+
+        return unsubscribe;
+
+      } catch (err) {
+        console.error('Error fetching patient details:', err);
+        setError('Failed to load patient details.');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchPatientDetails();
+  }, [user, patientId]);
+
+
+  if (authLoading || isLoading) {
     return (
       <MainLayout>
         <div className="flex min-h-[calc(100vh-10rem)] items-center justify-center">
@@ -66,7 +99,21 @@ export default function PatientDetailsPage() {
     );
   }
 
+  if (error) {
+     return (
+      <MainLayout>
+        <div className="flex flex-col min-h-[calc(100vh-10rem)] items-center justify-center text-center">
+            <AlertTriangle className="h-16 w-16 text-destructive mb-4" />
+            <h2 className="text-2xl font-bold mb-2">An Error Occurred</h2>
+            <p className="text-muted-foreground mb-6">{error}</p>
+            <Button onClick={() => router.back()}>Go Back</Button>
+        </div>
+      </MainLayout>
+    );
+  }
+
   if (!patient) {
+    // This case should be covered by the error state, but it's good practice.
     return (
       <MainLayout>
         <div className="text-center">
@@ -106,7 +153,11 @@ export default function PatientDetailsPage() {
               </div>
               <div className="flex items-center gap-3">
                 <Phone className="h-4 w-4 text-muted-foreground" />
-                <span>+1 (555) 123-4567</span>
+                <span>{patient.phone || 'N/A'}</span>
+              </div>
+               <div className="flex items-center gap-3">
+                <Calendar className="h-4 w-4 text-muted-foreground" />
+                <span>Born on {patient.dob || 'N/A'}</span>
               </div>
             </CardContent>
           </Card>
@@ -115,36 +166,41 @@ export default function PatientDetailsPage() {
         <div className="lg:col-span-2 space-y-8">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Calendar className="h-5 w-5 text-primary" /> Upcoming & Past Appointments</CardTitle>
+              <CardTitle className="flex items-center gap-2"><Calendar className="h-5 w-5 text-primary" /> Appointment History</CardTitle>
             </CardHeader>
             <CardContent>
-              <ul className="space-y-4">
-                {appointments.map(appt => (
-                  <li key={appt.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-md">
-                    <div>
-                      <p className="font-medium">vs. {appt.doctor}</p>
-                      <p className="text-sm text-muted-foreground">{appt.date} at {appt.time} - {appt.type}</p>
-                    </div>
-                    <Badge variant={appt.status === 'Upcoming' ? 'default' : 'secondary'} className={appt.status === 'Upcoming' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800'}>{appt.status}</Badge>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><FileText className="h-5 w-5 text-primary" /> Recent Health Logs</CardTitle>
-            </CardHeader>
-            <CardContent>
-               <ul className="space-y-4">
-                {healthLogs.map(log => (
-                  <li key={log.date} className="p-3 bg-muted/50 rounded-md">
-                      <p className="font-medium text-sm text-muted-foreground">{log.date}</p>
-                      <p className="font-semibold mt-1">AI Summary: <span className="font-normal">{log.summary}</span></p>
-                      <p className="text-sm text-muted-foreground mt-1">Full log: "{log.log}"</p>
-                  </li>
-                ))}
-              </ul>
+              {appointments.length > 0 ? (
+                <ul className="space-y-4">
+                  {appointments.map(appt => (
+                    <li key={appt.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-md">
+                      <div>
+                        <p className="font-medium">vs. {appt.doctorName}</p>
+                        <p className="text-sm text-muted-foreground">{appt.date} at {appt.time} - {appt.type}</p>
+                      </div>
+                      <Badge 
+                        variant={
+                          appt.status === 'Completed'
+                            ? 'default'
+                            : appt.status === 'Scheduled'
+                            ? 'secondary'
+                            : 'outline'
+                        }
+                        className={
+                          appt.status === 'Completed'
+                            ? 'bg-green-100 text-green-800'
+                            : appt.status === 'Scheduled' 
+                            ? 'bg-blue-100 text-blue-800'
+                            : 'bg-gray-100 text-gray-800'
+                        }
+                      >
+                        {appt.status}
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground text-center py-4">No appointments found for this patient.</p>
+              )}
             </CardContent>
           </Card>
         </div>
