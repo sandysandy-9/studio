@@ -4,8 +4,9 @@ import { ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { useTranslation } from '@/hooks/use-translation';
+import Link from 'next/link';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -39,6 +40,14 @@ export default function AdminLoginPage() {
             </Button>
           </form>
         </CardContent>
+        <CardFooter className="text-sm text-center block">
+          <p>
+            Don't have an account?{' '}
+            <Link href="/admin/register" className="text-primary hover:underline">
+              Register here.
+            </Link>
+          </p>
+        </CardFooter>
       </Card>
     </div>
   );

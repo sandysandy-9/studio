@@ -13,7 +13,7 @@ export default function Home() {
     {
       title: t('portals.patient_title'),
       description: t('portals.patient_description'),
-      href: '/dashboard',
+      href: '/login',
       icon: <User className="h-8 w-8 text-primary" />,
       cta: t('portals.patient_cta'),
     },
@@ -53,7 +53,7 @@ export default function Home() {
             {t('home.subtitle')}
           </p>
           <Button asChild size="lg">
-            <Link href="/dashboard">{t('home.get_started')}</Link>
+            <Link href="/login">{t('home.get_started')}</Link>
           </Button>
         </section>
 

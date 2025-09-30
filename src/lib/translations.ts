@@ -8,7 +8,7 @@ export const translations = {
     portals: {
       patient_title: 'Patient Portal',
       patient_description: 'Access your dashboard, manage medicines, and log your symptoms.',
-      patient_cta: 'Access Dashboard',
+      patient_cta: 'Patient Login',
       doctor_title: 'Doctor Portal',
       doctor_description: 'Manage patient consultations and create digital prescriptions seamlessly.',
       doctor_cta: 'Doctor Login',
@@ -73,7 +73,7 @@ export const translations = {
     portals: {
         patient_title: 'रोगी पोर्टल',
         patient_description: 'अपने डैशबोर्ड तक पहुँचें, दवाएँ प्रबंधित करें, और अपने लक्षण लॉग करें।',
-        patient_cta: 'डैशबोर्ड एक्सेस करें',
+        patient_cta: 'रोगी लॉगिन',
         doctor_title: 'डॉक्टर पोर्टल',
         doctor_description: 'रोगी परामर्श प्रबंधित करें और डिजिटल नुस्खे सहजता से बनाएँ।',
         doctor_cta: 'डॉक्टर लॉगिन',
@@ -138,7 +138,7 @@ export const translations = {
     portals: {
         patient_title: 'நோயாளி போர்டல்',
         patient_description: 'உங்கள் டாஷ்போர்டை அணுகவும், மருந்துகளை நிர்வகிக்கவும், உங்கள் அறிகுறிகளை பதிவு செய்யவும்.',
-        patient_cta: 'டாஷ்போர்டை அணுகவும்',
+        patient_cta: 'நோயாளி உள்நுழைவு',
         doctor_title: 'மருத்துவர் போர்டல்',
         doctor_description: 'நோயாளி ஆலோசனைகளை நிர்வகிக்கவும் மற்றும் டிஜிட்டல் மருந்துகளை எளிதாக உருவாக்கவும்.',
         doctor_cta: 'மருத்துவர் உள்நுழைவு',
@@ -203,7 +203,7 @@ export const translations = {
     portals: {
         patient_title: 'రోగి పోర్టల్',
         patient_description: 'మీ డాష్‌బోర్డ్‌ను యాక్సెస్ చేయండి, మందులను నిర్వహించండి మరియు మీ లక్షణాలను లాగ్ చేయండి.',
-        patient_cta: 'డాష్‌బోర్డ్‌ను యాక్సెస్ చేయండి',
+        patient_cta: 'రోగి లాగిన్',
         doctor_title: 'డాక్టర్ పోర్టల్',
         doctor_description: 'రోగి సంప్రదింపులను నిర్వహించండి మరియు డిజిటల్ ప్రిస్క్రిప్షన్‌లను సజావుగా సృష్టించండి.',
         doctor_cta: 'డాక్టర్ లాగిన్',
